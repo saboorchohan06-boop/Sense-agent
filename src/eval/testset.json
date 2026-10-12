@@ -1,0 +1,65 @@
+{
+  "version": "1.0",
+  "created": "2026-10-12",
+  "description": "SenseAgent Module 2 evaluation set: spoken-style English commands with gold intent + slots. See README.md for labelling rules.",
+  "intents": ["call_contact", "send_message", "set_reminder", "set_alarm", "navigate_to", "open_app", "get_time", "unknown"],
+  "items": [
+    { "id": "T01", "text": "Call my son.", "category": "clean", "source": "recorded", "expected": { "intent": "call_contact", "slots": { "contact": "son" } } },
+    { "id": "T02", "text": "Call Dr. Rana.", "category": "clean", "source": "recorded", "expected": { "intent": "call_contact", "slots": { "contact": "Dr. Rana" } } },
+    { "id": "T03", "text": "Can you phone my daughter for me?", "category": "paraphrase", "source": "written", "expected": { "intent": "call_contact", "slots": { "contact": "daughter" } } },
+    { "id": "T04", "text": "I want to talk to Fatima, give her a call.", "category": "paraphrase", "source": "written", "expected": { "intent": "call_contact", "slots": { "contact": "Fatima" } } },
+    { "id": "T05", "text": "Ring my wife.", "category": "paraphrase", "source": "written", "expected": { "intent": "call_contact", "slots": { "contact": "wife" } } },
+    { "id": "T06", "text": "Okay, Karl Dr. Rana.", "category": "asr_noise", "source": "recorded", "expected": { "intent": "call_contact", "slots": { "contact": "Dr. Rana" } } },
+    { "id": "T07", "text": "Okay, called Dr. Rana.", "category": "asr_noise", "source": "recorded", "expected": { "intent": "call_contact", "slots": { "contact": "Dr. Rana" } } },
+    { "id": "T08", "text": "Call.", "category": "missing_slot", "source": "written", "expected": { "intent": "call_contact", "slots": {} } },
+
+    { "id": "T09", "text": "Send a WhatsApp message to Ali saying, \"I will be 10 minutes late.\"", "category": "clean", "source": "recorded", "expected": { "intent": "send_message", "slots": { "contact": "Ali", "app": "whatsapp", "message": "I will be 10 minutes late" } } },
+    { "id": "T10", "text": "Send a WhatsApp message to Ali saying I will be timing it's let's.", "category": "asr_noise", "source": "recorded", "expected": { "intent": "send_message", "slots": { "contact": "Ali", "app": "whatsapp", "message": "I will be timing it's let's" } } },
+    { "id": "T11", "text": "Text my son that I have reached home.", "category": "clean", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "son", "message": "I have reached home" } } },
+    { "id": "T12", "text": "Send an SMS to Bilal, please bring bread.", "category": "clean", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "Bilal", "app": "sms", "message": "please bring bread" } } },
+    { "id": "T13", "text": "Tell Ayesha on WhatsApp that I am feeling better.", "category": "paraphrase", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "Ayesha", "app": "whatsapp", "message": "I am feeling better" } } },
+    { "id": "T14", "text": "Message Dr. Rana that I will come tomorrow.", "category": "clean", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "Dr. Rana", "message": "I will come tomorrow" } } },
+    { "id": "T15", "text": "WhatsApp my daughter, call me when you are free.", "category": "tricky", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "daughter", "app": "whatsapp", "message": "call me when you are free" } } },
+    { "id": "T16", "text": "Send a message to Ahmed.", "category": "missing_slot", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "Ahmed" } } },
+    { "id": "T17", "text": "Send a whats up message to Ali saying I am outside.", "category": "asr_noise", "source": "written", "expected": { "intent": "send_message", "slots": { "contact": "Ali", "app": "whatsapp", "message": "I am outside" } } },
+
+    { "id": "T18", "text": "Set a reminder for my medicine at 9 p.m.", "category": "clean", "source": "recorded", "expected": { "intent": "set_reminder", "slots": { "title": "medicine", "time": "21:00" } } },
+    { "id": "T19", "text": "Okay, set a reminder for my addition at 9 p.m.", "category": "asr_noise", "source": "recorded", "expected": { "intent": "set_reminder", "slots": { "title": "addition", "time": "21:00" } } },
+    { "id": "T20", "text": "Remind me to take my blood pressure tablet at 8 in the morning.", "category": "paraphrase", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "blood pressure tablet", "time": "08:00" } } },
+    { "id": "T21", "text": "Remind me tomorrow at 10 a.m. about my doctor's appointment.", "category": "clean", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "doctor's appointment", "time": "10:00", "date": "tomorrow" } } },
+    { "id": "T22", "text": "Set a reminder to call Ahmed at 5 p.m.", "category": "tricky", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "call Ahmed", "time": "17:00" } } },
+    { "id": "T23", "text": "Don't let me forget my eye drops at half past seven in the evening.", "category": "paraphrase", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "eye drops", "time": "19:30" } } },
+    { "id": "T24", "text": "Remind me to drink water.", "category": "missing_slot", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "drink water" } } },
+    { "id": "T25", "text": "Set a reminder for my insulin at 7:30 a.m.", "category": "clean", "source": "written", "expected": { "intent": "set_reminder", "slots": { "title": "insulin", "time": "07:30" } } },
+
+    { "id": "T26", "text": "Set an alarm for 6 a.m.", "category": "clean", "source": "written", "expected": { "intent": "set_alarm", "slots": { "time": "06:00" } } },
+    { "id": "T27", "text": "Wake me up at 5:30 in the morning.", "category": "paraphrase", "source": "written", "expected": { "intent": "set_alarm", "slots": { "time": "05:30" } } },
+    { "id": "T28", "text": "Set an alarm for 7 in the morning.", "category": "clean", "source": "written", "expected": { "intent": "set_alarm", "slots": { "time": "07:00" } } },
+    { "id": "T29", "text": "Set a lamp for 6 a.m.", "category": "asr_noise", "source": "written", "expected": { "intent": "set_alarm", "slots": { "time": "06:00" } } },
+    { "id": "T30", "text": "I need to get up at 4:45 a.m. for prayer.", "category": "paraphrase", "source": "written", "expected": { "intent": "set_alarm", "slots": { "time": "04:45" } } },
+
+    { "id": "T31", "text": "Take me to the hospital.", "category": "clean", "source": "written", "expected": { "intent": "navigate_to", "slots": { "destination": "hospital" } } },
+    { "id": "T32", "text": "Navigate to Faisal Mosque.", "category": "clean", "source": "written", "expected": { "intent": "navigate_to", "slots": { "destination": "Faisal Mosque" } } },
+    { "id": "T33", "text": "How do I get to the nearest pharmacy?", "category": "paraphrase", "source": "written", "expected": { "intent": "navigate_to", "slots": { "destination": "nearest pharmacy" } } },
+    { "id": "T34", "text": "Show me the way to my daughter's house.", "category": "paraphrase", "source": "written", "expected": { "intent": "navigate_to", "slots": { "destination": "daughter's house" } } },
+    { "id": "T35", "text": "Navigate to Sentoris Mall.", "category": "asr_noise", "source": "written", "expected": { "intent": "navigate_to", "slots": { "destination": "Sentoris Mall" } } },
+
+    { "id": "T36", "text": "Open WhatsApp.", "category": "clean", "source": "written", "expected": { "intent": "open_app", "slots": { "app": "whatsapp" } } },
+    { "id": "T37", "text": "Open the camera.", "category": "clean", "source": "written", "expected": { "intent": "open_app", "slots": { "app": "camera" } } },
+    { "id": "T38", "text": "Can you open YouTube for me?", "category": "paraphrase", "source": "written", "expected": { "intent": "open_app", "slots": { "app": "youtube" } } },
+    { "id": "T39", "text": "Open my contacts.", "category": "clean", "source": "written", "expected": { "intent": "open_app", "slots": { "app": "contacts" } } },
+    { "id": "T40", "text": "Open what's app.", "category": "asr_noise", "source": "written", "expected": { "intent": "open_app", "slots": { "app": "whatsapp" } } },
+
+    { "id": "T41", "text": "What is the time?", "category": "clean", "source": "recorded", "expected": { "intent": "get_time", "slots": {} } },
+    { "id": "T42", "text": "What time is it now?", "category": "paraphrase", "source": "written", "expected": { "intent": "get_time", "slots": {} } },
+    { "id": "T43", "text": "Tell me the time, please.", "category": "paraphrase", "source": "written", "expected": { "intent": "get_time", "slots": {} } },
+    { "id": "T44", "text": "Okay, what is the time?", "category": "asr_noise", "source": "written", "expected": { "intent": "get_time", "slots": {} } },
+
+    { "id": "T45", "text": "What's the weather like today?", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } },
+    { "id": "T46", "text": "Turn on the flashlight.", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } },
+    { "id": "T47", "text": "Play some old songs.", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } },
+    { "id": "T48", "text": "Hmm, okay, yes.", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } },
+    { "id": "T49", "text": "Book a cab to the airport.", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } },
+    { "id": "T50", "text": "Who won the cricket match yesterday?", "category": "out_of_scope", "source": "written", "expected": { "intent": "unknown", "slots": {} } }
+  ]
+}
