@@ -27,6 +27,8 @@ export default function LlmTestScreen({ navigation }: Props) {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [runMs, setRunMs] = useState<number | null>(null);
   const [tokensPerSec, setTokensPerSec] = useState<number | null>(null);
+  // Where the time went: reading the prompt vs writing the answer
+  const [timingDetail, setTimingDetail] = useState<string | null>(null);
 
   const llamaRef = useRef<LlamaCtx | null>(null);
 
@@ -76,6 +78,7 @@ export default function LlmTestScreen({ navigation }: Props) {
     setPlan(null);
     setRunMs(null);
     setTokensPerSec(null);
+    setTimingDetail(null);
 
     const t0 = Date.now();
     try {
@@ -97,6 +100,13 @@ export default function LlmTestScreen({ navigation }: Props) {
       setPlan(parsePlan(text));
       setRunMs(Date.now() - t0);
       setTokensPerSec(result.timings?.predicted_per_second ?? null);
+      const t = result.timings;
+      if (t) {
+        setTimingDetail(
+          `prompt: ${t.prompt_n} tokens in ${Math.round(t.prompt_ms)} ms (cached ${t.cache_n}) · ` +
+            `answer: ${t.predicted_n} tokens in ${Math.round(t.predicted_ms)} ms`,
+        );
+      }
     } catch (e) {
       console.warn('LLM completion failed:', e);
       setRawOutput(`Error: ${errorText(e)}`);
@@ -153,6 +163,7 @@ export default function LlmTestScreen({ navigation }: Props) {
               {tokensPerSec !== null ? ` · ${tokensPerSec.toFixed(1)} tokens/s` : ''} (debug build)
             </Text>
           )}
+          {timingDetail !== null && <Text style={styles.timing}>{timingDetail}</Text>}
         </View>
       )}
 
