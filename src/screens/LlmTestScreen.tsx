@@ -3,7 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, Switch } from
 import { initLlama } from 'llama.rn';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
-import { MODELS, MODEL_DIR } from '../llm/models';
+import { MODELS, MODEL_DIR, LLM_INIT } from '../llm/models';
 import { SYSTEM_PROMPT, PLAN_SCHEMA, parsePlan, type Plan } from '../llm/prompt';
 import { errorText } from '../utils/errorText';
 
@@ -41,8 +41,7 @@ export default function LlmTestScreen({ navigation }: Props) {
       try {
         const ctx = await initLlama({
           model: MODEL_DIR + model.file,
-          n_ctx: 2048,   // room for the system prompt + command + answer
-          n_threads: 4,  // phone CPU threads used for inference
+          ...LLM_INIT, // same n_ctx / threads as the benchmark
         });
         if (cancelled) {
           await ctx.release();

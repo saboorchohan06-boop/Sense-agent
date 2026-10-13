@@ -23,6 +23,12 @@ export default function HomeScreen({ navigation }: Props) {
       >
         <Text style={styles.buttonText}>LLM Test (dev)</Text>
       </Pressable>
+      <Pressable
+        style={[styles.button, styles.devButton]}
+        onPress={() => navigation.navigate('Harness')}
+      >
+        <Text style={styles.buttonText}>Benchmark (dev)</Text>
+      </Pressable>
     </View>
   );
 }
