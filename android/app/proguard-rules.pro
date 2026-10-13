@@ -12,3 +12,5 @@
 -keep class com.rnwhisper.** { *; }
 
 -keep class com.rnwhisper.** { *; }
+
+-keep class com.rnllama.** { *; }

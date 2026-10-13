@@ -16,6 +16,13 @@ export default function HomeScreen({ navigation }: Props) {
       >
         <Text style={styles.buttonText}>Start Speaking</Text>
       </Pressable>
+      {/* Developer screen for Module 2 (LLM evaluation) */}
+      <Pressable
+        style={[styles.button, styles.devButton]}
+        onPress={() => navigation.navigate('LlmTest')}
+      >
+        <Text style={styles.buttonText}>LLM Test (dev)</Text>
+      </Pressable>
     </View>
   );
 }
@@ -24,6 +31,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   title: { fontSize: 32, fontWeight: 'bold', marginBottom: 8 },
   subtitle: { fontSize: 16, color: '#555', marginBottom: 32 },
-  button: { backgroundColor: '#1F3864', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 8 },
+  button: { backgroundColor: '#1F3864', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 8, marginBottom: 16 },
+  devButton: { backgroundColor: '#555' },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
 });
