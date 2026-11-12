@@ -64,6 +64,39 @@ export const PLAN_SCHEMA = {
   additionalProperties: false,
 };
 
+// ---------------------------------------------------------------------------
+// Mode B (v2 and v3): a hand-built grammar (GBNF) that matches PLAN_SCHEMA.
+//
+// Why: with `response_format`, llama.rn changed the chat formatting AND only
+// started forcing at the first "{" ("lazy" grammar). The models then wrote
+// "<|im_start|>assistant" etc. themselves, so mode B did not get exactly the
+// same prompt as mode A. Passing the grammar directly keeps the prompt
+// IDENTICAL to mode A and forces the shape from the very first token.
+//
+// Same rules as the schema: intent must be one of INTENTS; slots may contain
+// any of SLOT_KEYS, IN ANY ORDER (v3), values are strings.
+// v2 forced a fixed key order (contact, app, message, title, time, date,
+// destination). Models that naturally write "time" before "title" were then
+// pushed into the wrong box ("destination"). v3 removes that order rule.
+// ---------------------------------------------------------------------------
+export const SLOT_KEYS = ['contact', 'app', 'message', 'title', 'time', 'date', 'destination'] as const;
+
+function buildPlanGrammar(): string {
+  const lit = (s: string) => `"\\"${s}\\""`; // GBNF literal for a JSON string, e.g. "\"call_contact\""
+  return [
+    `root ::= "{" space ${lit('intent')} space ":" space intent "," space ${lit('slots')} space ":" space slots "}"`,
+    `intent ::= (${INTENTS.map(lit).join(' | ')}) space`,
+    // zero or more "key": "value" pairs, separated by commas, keys in any order
+    `slots ::= "{" space (kv ("," space kv)*)? "}" space`,
+    `kv ::= (${SLOT_KEYS.map(lit).join(' | ')}) space ":" space string`,
+    String.raw`string ::= "\"" char* "\"" space`,
+    String.raw`char ::= [^"\\\x7F\x00-\x1F] | [\\] (["\\/bfnrt] | "u" [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])`,
+    `space ::= (" " | "\\n" " "? " "? " "? " "?)?`,
+  ].join('\n');
+}
+
+export const PLAN_GRAMMAR = buildPlanGrammar();
+
 // Try to read a Plan out of the model's raw text.
 // Lenient: takes the text between the first "{" and the last "}" (models sometimes add words around it).
 export function parsePlan(raw: string): Plan | null {

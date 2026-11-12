@@ -21,4 +21,10 @@ export type LlmModel = {
 // More are added here as their files are downloaded to the phone.
 export const MODELS: LlmModel[] = [
   { id: 'qwen3-1.7b', label: 'Qwen3-1.7B (Q4_K_M)', file: 'Qwen3-1.7B-Q4_K_M.gguf' },
+  { id: 'qwen3.5-2b', label: 'Qwen3.5-2B (Q4_K_M)', file: 'Qwen_Qwen3.5-2B-Q4_K_M.gguf' },
+  { id: 'lfm2.5-1.2b', label: 'LFM2.5-1.2B (Q4_K_M)', file: 'LFM2.5-1.2B-Instruct-Q4_K_M.gguf' },
+  { id: 'llama3.2-1b', label: 'Llama-3.2-1B (Q4_K_M)', file: 'Llama-3.2-1B-Instruct-Q4_K_M.gguf' },
+  { id: 'smollm2-1.7b', label: 'SmolLM2-1.7B (Q4_K_M)', file: 'smollm2-1.7b-instruct-q4_k_m.gguf' },
+  // Deliberately above the ~1.5 GB budget: measures the RAM ceiling on the phone
+  { id: 'gemma4-e2b', label: 'Gemma 4 E2B (Q4_0)', file: 'gemma-4-E2B-it-Q4_0.gguf' },
 ];

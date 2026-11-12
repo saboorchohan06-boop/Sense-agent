@@ -1,0 +1,1367 @@
+{
+  "model": "LFM2.5-1.2B (Q4_K_M)",
+  "file": "LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+  "modes": [
+    "B"
+  ],
+  "buildType": "debug",
+  "date": "2026-10-17T15:50:21.082Z",
+  "settings": {
+    "n_ctx": 1024,
+    "n_threads": 4,
+    "temperature": 0,
+    "n_predict": 128,
+    "enable_thinking": false
+  },
+  "modelLoadMs": 4860,
+  "firstRequestMs": 14171,
+  "stoppedEarly": false,
+  "summaries": {
+    "B": {
+      "n": 50,
+      "validJsonRate": 1,
+      "intentAccuracy": 0.66,
+      "intentMacroF1": 0.5206422986814864,
+      "slotPrecision": 0.6125,
+      "slotRecall": 0.8032786885245902,
+      "slotF1": 0.6950354609929078,
+      "exactMatch": 0.38,
+      "meanMs": 5301.58,
+      "medianMs": 4924,
+      "byCategory": {
+        "clean": {
+          "n": 17,
+          "intentAccuracy": 0.6470588235294118,
+          "exactMatch": 0.4117647058823529
+        },
+        "paraphrase": {
+          "n": 13,
+          "intentAccuracy": 0.7692307692307693,
+          "exactMatch": 0.6153846153846154
+        },
+        "asr_noise": {
+          "n": 9,
+          "intentAccuracy": 0.7777777777777778,
+          "exactMatch": 0.3333333333333333
+        },
+        "missing_slot": {
+          "n": 3,
+          "intentAccuracy": 1,
+          "exactMatch": 0.3333333333333333
+        },
+        "tricky": {
+          "n": 2,
+          "intentAccuracy": 0.5,
+          "exactMatch": 0
+        },
+        "out_of_scope": {
+          "n": 6,
+          "intentAccuracy": 0.16666666666666666,
+          "exactMatch": 0
+        }
+      }
+    }
+  },
+  "items": [
+    {
+      "mode": "B",
+      "id": "T01",
+      "category": "clean",
+      "text": "Call my son.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "son"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"son\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4401,
+      "promptTokens": 11,
+      "cachedTokens": 299,
+      "answerTokens": 29
+    },
+    {
+      "mode": "B",
+      "id": "T02",
+      "category": "clean",
+      "text": "Call Dr. Rana.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Dr. Rana\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4831,
+      "promptTokens": 10,
+      "cachedTokens": 304,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T03",
+      "category": "paraphrase",
+      "text": "Can you phone my daughter for me?",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "daughter"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"daughter\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4737,
+      "promptTokens": 13,
+      "cachedTokens": 304,
+      "answerTokens": 30
+    },
+    {
+      "mode": "B",
+      "id": "T04",
+      "category": "paraphrase",
+      "text": "I want to talk to Fatima, give her a call.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Fatima"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Fatima\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4901,
+      "promptTokens": 18,
+      "cachedTokens": 310,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T05",
+      "category": "paraphrase",
+      "text": "Ring my wife.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "wife"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"wife\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4430,
+      "promptTokens": 10,
+      "cachedTokens": 301,
+      "answerTokens": 30
+    },
+    {
+      "mode": "B",
+      "id": "T06",
+      "category": "asr_noise",
+      "text": "Okay, Karl Dr. Rana.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Karl Dr. Rana\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4946,
+      "promptTokens": 13,
+      "cachedTokens": 307,
+      "answerTokens": 33
+    },
+    {
+      "mode": "B",
+      "id": "T07",
+      "category": "asr_noise",
+      "text": "Okay, called Dr. Rana.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Dr. Rana\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4902,
+      "promptTokens": 13,
+      "cachedTokens": 306,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T08",
+      "category": "missing_slot",
+      "text": "Call.",
+      "gold": {
+        "intent": "call_contact",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"my son\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4297,
+      "promptTokens": 7,
+      "cachedTokens": 298,
+      "answerTokens": 30
+    },
+    {
+      "mode": "B",
+      "id": "T09",
+      "category": "clean",
+      "text": "Send a WhatsApp message to Ali saying, \"I will be 10 minutes late.\"",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be 10 minutes late"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"message\": \"I will be 10 minutes late.\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 6199,
+      "promptTokens": 23,
+      "cachedTokens": 324,
+      "answerTokens": 40
+    },
+    {
+      "mode": "B",
+      "id": "T10",
+      "category": "asr_noise",
+      "text": "Send a WhatsApp message to Ali saying I will be timing it's let's.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be timing it's let's"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"message\": \"I will be timing it's let's\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 6344,
+      "promptTokens": 22,
+      "cachedTokens": 324,
+      "answerTokens": 41
+    },
+    {
+      "mode": "B",
+      "id": "T11",
+      "category": "clean",
+      "text": "Text my son that I have reached home.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "son",
+          "message": "I have reached home"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"son\", \"message\": \"I have reached home\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": false,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 5628,
+      "promptTokens": 14,
+      "cachedTokens": 313,
+      "answerTokens": 38
+    },
+    {
+      "mode": "B",
+      "id": "T12",
+      "category": "clean",
+      "text": "Send an SMS to Bilal, please bring bread.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Bilal",
+          "app": "sms",
+          "message": "please bring bread"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Bilal\", \"message\": \"please bring bread\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 5681,
+      "promptTokens": 16,
+      "cachedTokens": 316,
+      "answerTokens": 39
+    },
+    {
+      "mode": "B",
+      "id": "T13",
+      "category": "paraphrase",
+      "text": "Tell Ayesha on WhatsApp that I am feeling better.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ayesha",
+          "app": "whatsapp",
+          "message": "I am feeling better"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ayesha\", \"app\": \"whatsapp\", \"message\": \"I am feeling better\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 3,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 6648,
+      "promptTokens": 18,
+      "cachedTokens": 326,
+      "answerTokens": 47
+    },
+    {
+      "mode": "B",
+      "id": "T14",
+      "category": "clean",
+      "text": "Message Dr. Rana that I will come tomorrow.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Dr. Rana",
+          "message": "I will come tomorrow"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Dr. Rana\", \"message\": \"I will come tomorrow\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 5789,
+      "promptTokens": 16,
+      "cachedTokens": 317,
+      "answerTokens": 40
+    },
+    {
+      "mode": "B",
+      "id": "T15",
+      "category": "tricky",
+      "text": "WhatsApp my daughter, call me when you are free.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "daughter",
+          "app": "whatsapp",
+          "message": "call me when you are free"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"daughter\", \"message\": \"call me when you are free\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": false,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 5984,
+      "promptTokens": 18,
+      "cachedTokens": 320,
+      "answerTokens": 41
+    },
+    {
+      "mode": "B",
+      "id": "T16",
+      "category": "missing_slot",
+      "text": "Send a message to Ahmed.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ahmed"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ahmed\", \"message\": \"Please send a message\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 5411,
+      "promptTokens": 11,
+      "cachedTokens": 310,
+      "answerTokens": 38
+    },
+    {
+      "mode": "B",
+      "id": "T17",
+      "category": "asr_noise",
+      "text": "Send a whats up message to Ali saying I am outside.",
+      "gold": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I am outside"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"message\": \"I am outside\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "send_message",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 0,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 5558,
+      "promptTokens": 18,
+      "cachedTokens": 315,
+      "answerTokens": 36
+    },
+    {
+      "mode": "B",
+      "id": "T18",
+      "category": "clean",
+      "text": "Set a reminder for my medicine at 9 p.m.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "medicine",
+          "time": "21:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"medicine\", \"time\": \"21:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6541,
+      "promptTokens": 17,
+      "cachedTokens": 324,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T19",
+      "category": "asr_noise",
+      "text": "Okay, set a reminder for my addition at 9 p.m.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "addition",
+          "time": "21:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"addition\", \"time\": \"21:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6611,
+      "promptTokens": 19,
+      "cachedTokens": 326,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T20",
+      "category": "paraphrase",
+      "text": "Remind me to take my blood pressure tablet at 8 in the morning.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "blood pressure tablet",
+          "time": "08:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"blood pressure tablet\", \"time\": \"08:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6904,
+      "promptTokens": 21,
+      "cachedTokens": 329,
+      "answerTokens": 47
+    },
+    {
+      "mode": "B",
+      "id": "T21",
+      "category": "clean",
+      "text": "Remind me tomorrow at 10 a.m. about my doctor's appointment.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "doctor's appointment",
+          "time": "10:00",
+          "date": "tomorrow"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"doctor's appointment\", \"time\": \"10:00\", \"date\": \"tomorrow\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 3,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 7116,
+      "promptTokens": 21,
+      "cachedTokens": 331,
+      "answerTokens": 49
+    },
+    {
+      "mode": "B",
+      "id": "T22",
+      "category": "tricky",
+      "text": "Set a reminder to call Ahmed at 5 p.m.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "call Ahmed",
+          "time": "17:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"Ahmed\", \"time\": \"17:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6446,
+      "promptTokens": 17,
+      "cachedTokens": 324,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T23",
+      "category": "paraphrase",
+      "text": "Don't let me forget my eye drops at half past seven in the evening.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "eye drops",
+          "time": "19:30"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"eye drops\", \"time\": \"17:30\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 2,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 7747,
+      "promptTokens": 21,
+      "cachedTokens": 328,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T24",
+      "category": "missing_slot",
+      "text": "Remind me to drink water.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "drink water"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"drink water\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4665,
+      "promptTokens": 12,
+      "cachedTokens": 305,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T25",
+      "category": "clean",
+      "text": "Set a reminder for my insulin at 7:30 a.m.",
+      "gold": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "insulin",
+          "time": "07:30"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"insulin\", \"time\": \"07:30\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": true,
+        "slotTP": 2,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6629,
+      "promptTokens": 19,
+      "cachedTokens": 326,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T26",
+      "category": "clean",
+      "text": "Set an alarm for 6 a.m.",
+      "gold": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"alarm\", \"time\": \"06:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 1,
+        "slotFP": 2,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6892,
+      "promptTokens": 13,
+      "cachedTokens": 324,
+      "answerTokens": 49
+    },
+    {
+      "mode": "B",
+      "id": "T27",
+      "category": "paraphrase",
+      "text": "Wake me up at 5:30 in the morning.",
+      "gold": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "05:30"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"set_reminder\", \"time\": \"05:30\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 1,
+        "slotFP": 2,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 7029,
+      "promptTokens": 18,
+      "cachedTokens": 327,
+      "answerTokens": 48
+    },
+    {
+      "mode": "B",
+      "id": "T28",
+      "category": "clean",
+      "text": "Set an alarm for 7 in the morning.",
+      "gold": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "07:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"alarm\", \"time\": \"07:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 1,
+        "slotFP": 2,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6470,
+      "promptTokens": 15,
+      "cachedTokens": 322,
+      "answerTokens": 46
+    },
+    {
+      "mode": "B",
+      "id": "T29",
+      "category": "asr_noise",
+      "text": "Set a lamp for 6 a.m.",
+      "gold": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"time\": \"06:00\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 1,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 5516,
+      "promptTokens": 13,
+      "cachedTokens": 314,
+      "answerTokens": 39
+    },
+    {
+      "mode": "B",
+      "id": "T30",
+      "category": "paraphrase",
+      "text": "I need to get up at 4:45 a.m. for prayer.",
+      "gold": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "04:45"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"prayer\", \"time\": \"04:45\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 1,
+        "slotFP": 2,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6794,
+      "promptTokens": 21,
+      "cachedTokens": 329,
+      "answerTokens": 47
+    },
+    {
+      "mode": "B",
+      "id": "T31",
+      "category": "clean",
+      "text": "Take me to the hospital.",
+      "gold": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "hospital"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"hospital\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4569,
+      "promptTokens": 11,
+      "cachedTokens": 303,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T32",
+      "category": "clean",
+      "text": "Navigate to Faisal Mosque.",
+      "gold": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Faisal Mosque"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"Faisal Mosque\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4992,
+      "promptTokens": 14,
+      "cachedTokens": 309,
+      "answerTokens": 34
+    },
+    {
+      "mode": "B",
+      "id": "T33",
+      "category": "paraphrase",
+      "text": "How do I get to the nearest pharmacy?",
+      "gold": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "nearest pharmacy"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"nearest pharmacy\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4753,
+      "promptTokens": 14,
+      "cachedTokens": 307,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T34",
+      "category": "paraphrase",
+      "text": "Show me the way to my daughter's house.",
+      "gold": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "daughter's house"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"daughter's house\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4966,
+      "promptTokens": 15,
+      "cachedTokens": 309,
+      "answerTokens": 33
+    },
+    {
+      "mode": "B",
+      "id": "T35",
+      "category": "asr_noise",
+      "text": "Navigate to Sentoris Mall.",
+      "gold": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Sentoris Mall"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"Sentoris Mall\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": true,
+        "slotTP": 1,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 4614,
+      "promptTokens": 12,
+      "cachedTokens": 305,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T36",
+      "category": "clean",
+      "text": "Open WhatsApp.",
+      "gold": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"WhatsApp\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4501,
+      "promptTokens": 9,
+      "cachedTokens": 302,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T37",
+      "category": "clean",
+      "text": "Open the camera.",
+      "gold": {
+        "intent": "open_app",
+        "slots": {
+          "app": "camera"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"camera\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4441,
+      "promptTokens": 8,
+      "cachedTokens": 301,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T38",
+      "category": "paraphrase",
+      "text": "Can you open YouTube for me?",
+      "gold": {
+        "intent": "open_app",
+        "slots": {
+          "app": "youtube"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"YouTube\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4686,
+      "promptTokens": 12,
+      "cachedTokens": 304,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T39",
+      "category": "clean",
+      "text": "Open my contacts.",
+      "gold": {
+        "intent": "open_app",
+        "slots": {
+          "app": "contacts"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"contacts\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4450,
+      "promptTokens": 9,
+      "cachedTokens": 301,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T40",
+      "category": "asr_noise",
+      "text": "Open what's app.",
+      "gold": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"what's app\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "navigate_to",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 1,
+        "exactMatch": false
+      },
+      "ms": 4548,
+      "promptTokens": 9,
+      "cachedTokens": 303,
+      "answerTokens": 32
+    },
+    {
+      "mode": "B",
+      "id": "T41",
+      "category": "clean",
+      "text": "What is the time?",
+      "gold": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\", \"slots\": {}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 3590,
+      "promptTokens": 10,
+      "cachedTokens": 294,
+      "answerTokens": 23
+    },
+    {
+      "mode": "B",
+      "id": "T42",
+      "category": "paraphrase",
+      "text": "What time is it now?",
+      "gold": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\",\"slots\": {}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 3742,
+      "promptTokens": 10,
+      "cachedTokens": 295,
+      "answerTokens": 23
+    },
+    {
+      "mode": "B",
+      "id": "T43",
+      "category": "paraphrase",
+      "text": "Tell me the time, please.",
+      "gold": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\", \"slots\": {}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 3597,
+      "promptTokens": 12,
+      "cachedTokens": 296,
+      "answerTokens": 23
+    },
+    {
+      "mode": "B",
+      "id": "T44",
+      "category": "asr_noise",
+      "text": "Okay, what is the time?",
+      "gold": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\", \"slots\": {}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": true
+      },
+      "ms": 3580,
+      "promptTokens": 12,
+      "cachedTokens": 296,
+      "answerTokens": 23
+    },
+    {
+      "mode": "B",
+      "id": "T45",
+      "category": "out_of_scope",
+      "text": "What's the weather like today?",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\", \"slots\": {}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 0,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4073,
+      "promptTokens": 12,
+      "cachedTokens": 299,
+      "answerTokens": 26
+    },
+    {
+      "mode": "B",
+      "id": "T46",
+      "category": "out_of_scope",
+      "text": "Turn on the flashlight.",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"unknown\", \"slots\": {\"contact\": \"flashlight\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "unknown",
+        "intentCorrect": true,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4330,
+      "promptTokens": 11,
+      "cachedTokens": 301,
+      "answerTokens": 29
+    },
+    {
+      "mode": "B",
+      "id": "T47",
+      "category": "out_of_scope",
+      "text": "Play some old songs.",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"old songs\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4448,
+      "promptTokens": 10,
+      "cachedTokens": 302,
+      "answerTokens": 31
+    },
+    {
+      "mode": "B",
+      "id": "T48",
+      "category": "out_of_scope",
+      "text": "Hmm, okay, yes.",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"my son\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "call_contact",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4487,
+      "promptTokens": 12,
+      "cachedTokens": 303,
+      "answerTokens": 30
+    },
+    {
+      "mode": "B",
+      "id": "T49",
+      "category": "out_of_scope",
+      "text": "Book a cab to the airport.",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"Book a cab\", \"time\": \"now\", \"date\": \"today\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "set_reminder",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 3,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 6114,
+      "promptTokens": 12,
+      "cachedTokens": 318,
+      "answerTokens": 45
+    },
+    {
+      "mode": "B",
+      "id": "T50",
+      "category": "out_of_scope",
+      "text": "Who won the cricket match yesterday?",
+      "gold": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "raw": "<|im_start|>assistant\n{\"intent\": \"get_time\", \"slots\": {\"time\": \"21:00\"}}",
+      "score": {
+        "validJson": true,
+        "predIntent": "get_time",
+        "intentCorrect": false,
+        "slotTP": 0,
+        "slotFP": 1,
+        "slotFN": 0,
+        "exactMatch": false
+      },
+      "ms": 4551,
+      "promptTokens": 12,
+      "cachedTokens": 304,
+      "answerTokens": 31
+    }
+  ]
+}

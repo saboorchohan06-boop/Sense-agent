@@ -4,7 +4,7 @@ import { initLlama } from 'llama.rn';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import { MODELS, MODEL_DIR, LLM_INIT } from '../llm/models';
-import { SYSTEM_PROMPT, PLAN_SCHEMA, parsePlan, type Plan } from '../llm/prompt';
+import { SYSTEM_PROMPT, PLAN_GRAMMAR, parsePlan, type Plan } from '../llm/prompt';
 import { errorText } from '../utils/errorText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LlmTest'>;
@@ -90,9 +90,7 @@ export default function LlmTestScreen({ navigation }: Props) {
         temperature: 0,          // always pick the most likely token = repeatable results
         jinja: true,             // use the model's own chat template
         enable_thinking: false,  // Qwen3 "thinking" off: much faster, not needed here
-        ...(constrained
-          ? { response_format: { type: 'json_schema' as const, json_schema: { schema: PLAN_SCHEMA, strict: true } } }
-          : {}),
+        ...(constrained ? { grammar: PLAN_GRAMMAR } : {}), // mode B v2: same prompt as A + grammar
       });
       const text = (result.content || result.text || '').trim();
       setRawOutput(text);

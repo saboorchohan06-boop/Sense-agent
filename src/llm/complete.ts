@@ -1,5 +1,5 @@
 import type { initLlama } from 'llama.rn';
-import { SYSTEM_PROMPT, PLAN_SCHEMA, parsePlan, type Plan } from './prompt';
+import { SYSTEM_PROMPT, PLAN_GRAMMAR, parsePlan, type Plan } from './prompt';
 
 export type LlamaCtx = Awaited<ReturnType<typeof initLlama>>;
 
@@ -15,7 +15,9 @@ export type CommandResult = {
 // Runs ONE command through the model. Used by the benchmark harness so every
 // model gets identical settings.
 // constrained = false → mode A (we ASK for JSON in the prompt)
-// constrained = true  → mode B (llama.rn FORCES the JSON shape)
+// constrained = true  → mode B (a grammar FORCES the JSON shape from the first token)
+// IMPORTANT: both modes send exactly the same messages and settings; mode B only adds
+// the grammar. (Version 1 used response_format, which changed the prompt — see prompt.ts.)
 export async function runCommand(
   ctx: LlamaCtx,
   text: string,
@@ -31,9 +33,7 @@ export async function runCommand(
     temperature: 0,          // always pick the most likely token = repeatable
     jinja: true,             // use the model's own chat template
     enable_thinking: false,  // no "thinking out loud" (Qwen); ignored by others
-    ...(constrained
-      ? { response_format: { type: 'json_schema' as const, json_schema: { schema: PLAN_SCHEMA, strict: true } } }
-      : {}),
+    ...(constrained ? { grammar: PLAN_GRAMMAR } : {}),
   });
   const raw = (result.content || result.text || '').trim();
   const t = result.timings;
