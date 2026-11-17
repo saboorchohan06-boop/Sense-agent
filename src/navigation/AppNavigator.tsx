@@ -5,6 +5,7 @@ import HomeScreen from '../screens/HomeScreen';
 import SpeakScreen from '../screens/SpeakScreen';
 import LlmTestScreen from '../screens/LlmTestScreen';
 import HarnessScreen from '../screens/HarnessScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 
 // This type is what gives each screen its navigation.navigate() autocomplete + safety
 export type RootStackParamList = {
@@ -12,6 +13,7 @@ export type RootStackParamList = {
   Speak: undefined;
   LlmTest: undefined;
   Harness: undefined;
+  Settings: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -20,7 +22,10 @@ export default function AppNavigator() {
   return (
     <NavigationContainer>
       <Stack.Navigator initialRouteName="Home">
-        <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'SenseAgent' }} />
+        {/* Redesigned screens draw their own title, so the grey top bar is hidden */}
+        <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
+        {/* Not redesigned yet: keep the top bar with its back arrow for now */}
         <Stack.Screen name="Speak" component={SpeakScreen} options={{ title: 'Speak' }} />
         <Stack.Screen name="LlmTest" component={LlmTestScreen} options={{ title: 'LLM Test' }} />
         <Stack.Screen name="Harness" component={HarnessScreen} options={{ title: 'Benchmark' }} />
