@@ -25,8 +25,8 @@ export default function AppNavigator() {
         {/* Redesigned screens draw their own title, so the grey top bar is hidden */}
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
-        {/* Not redesigned yet: keep the top bar with its back arrow for now */}
-        <Stack.Screen name="Speak" component={SpeakScreen} options={{ title: 'Speak' }} />
+        <Stack.Screen name="Speak" component={SpeakScreen} options={{ headerShown: false }} />
+        {/* Developer screens (debug builds only): keep the top bar with its back arrow */}
         <Stack.Screen name="LlmTest" component={LlmTestScreen} options={{ title: 'LLM Test' }} />
         <Stack.Screen name="Harness" component={HarnessScreen} options={{ title: 'Benchmark' }} />
       </Stack.Navigator>

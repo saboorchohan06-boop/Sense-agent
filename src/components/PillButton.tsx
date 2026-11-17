@@ -13,6 +13,7 @@ type Props = {
   variant?: 'primary' | 'outline' | 'danger'; // mint / grey outline / red
   height?: 'main' | 'small'; // 80 dp (Yes, No, Stop) or 64 dp (Settings, Back)
   hint?: string; // optional extra sentence for TalkBack
+  icon?: React.ReactNode; // optional small shape before the words (mic, stop square, X)
 };
 
 export default function PillButton({
@@ -21,6 +22,7 @@ export default function PillButton({
   variant = 'primary',
   height = 'main',
   hint,
+  icon,
 }: Props) {
   const h = height === 'main' ? size.mainButton : size.smallButton;
   const box =
@@ -41,6 +43,7 @@ export default function PillButton({
         pressed && styles.pressed,
       ]}
     >
+      {icon}
       <Text style={[styles.label, { color: textColor }]}>{label}</Text>
     </Pressable>
   );
@@ -50,6 +53,8 @@ const styles = StyleSheet.create({
   // minHeight (not height) so the button grows if the user picks huge text
   base: {
     width: '100%',
+    flexDirection: 'row', // icon and words side by side
+    gap: 14,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,
@@ -62,6 +67,7 @@ const styles = StyleSheet.create({
     borderWidth: size.borderWidth,
     borderColor: c.border,
   },
-  label: { fontFamily: font.bold, fontSize: font.button, textAlign: 'center' },
+  // flexShrink: long words wrap onto a second line instead of running off the button
+  label: { fontFamily: font.bold, fontSize: font.button, textAlign: 'center', flexShrink: 1 },
   pressed: { opacity: 0.85 }, // instant "I was pressed" feedback
 });
