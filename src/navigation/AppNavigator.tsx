@@ -3,12 +3,11 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import HomeScreen from '../screens/HomeScreen';
 import SpeakScreen from '../screens/SpeakScreen';
-import LlmTestScreen from '../screens/LlmTestScreen';
-import HarnessScreen from '../screens/HarnessScreen';
-import SpeechBenchScreen from '../screens/SpeechBenchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import { DEV_TOOLS } from '../config/devTools';
 
-// This type is what gives each screen its navigation.navigate() autocomplete + safety
+// This type is what gives each screen its navigation.navigate() autocomplete + safety.
+// The developer routes stay in the list so their code still type-checks when the switch is on.
 export type RootStackParamList = {
   Home: undefined;
   Speak: undefined;
@@ -28,10 +27,28 @@ export default function AppNavigator() {
         <Stack.Screen name="Home" component={HomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Settings" component={SettingsScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Speak" component={SpeakScreen} options={{ headerShown: false }} />
-        {/* Developer screens (debug builds only): keep the top bar with its back arrow */}
-        <Stack.Screen name="LlmTest" component={LlmTestScreen} options={{ title: 'LLM Test' }} />
-        <Stack.Screen name="Harness" component={HarnessScreen} options={{ title: 'Benchmark' }} />
-        <Stack.Screen name="SpeechBench" component={SpeechBenchScreen} options={{ title: 'Speech Test' }} />
+        {/* Developer screens: only when the switch in src/config/devTools.ts is on.
+            getComponent + require = the screen's code is loaded only when it is opened,
+            so with the switch off it never runs (and never loads its AI libraries). */}
+        {DEV_TOOLS && (
+          <>
+            <Stack.Screen
+              name="LlmTest"
+              getComponent={() => require('../screens/LlmTestScreen').default}
+              options={{ title: 'LLM Test' }}
+            />
+            <Stack.Screen
+              name="Harness"
+              getComponent={() => require('../screens/HarnessScreen').default}
+              options={{ title: 'Benchmark' }}
+            />
+            <Stack.Screen
+              name="SpeechBench"
+              getComponent={() => require('../screens/SpeechBenchScreen').default}
+              options={{ title: 'Speech Test' }}
+            />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );

@@ -9,6 +9,7 @@ import type { RootStackParamList } from '../navigation/AppNavigator';
 import { themes, defaultTheme, size, font } from '../theme/theme';
 import MicIcon from '../components/MicIcon';
 import PillButton from '../components/PillButton';
+import { DEV_TOOLS } from '../config/devTools';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -43,9 +44,9 @@ export default function HomeScreen({ navigation }: Props) {
           <Text style={styles.hint}>Try saying:{'\n'}“Call my son”</Text>
         </View>
 
-        {/* 3. Bottom buttons. Developer buttons exist only in debug builds. */}
+        {/* 3. Bottom buttons. Developer buttons only when the switch in src/config/devTools.ts is on. */}
         <View style={styles.bottom}>
-          {__DEV__ && (
+          {DEV_TOOLS && (
             <>
               <PillButton
                 label="LLM Test (dev)"
