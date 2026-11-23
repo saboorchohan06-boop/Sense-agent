@@ -1,0 +1,10 @@
+group,better,worse,share
+public,NVIDIA Parakeet v3,Whisper base.en + word list,1.0
+public,NVIDIA Parakeet v3,Whisper base.en,1.0
+public,Whisper base.en,Whisper base.en + word list,0.9275
+own,Whisper base.en + word list,NVIDIA Parakeet v3,0.636
+own,Whisper base.en,NVIDIA Parakeet v3,0.8715
+own,Whisper base.en,Whisper base.en + word list,0.8515
+all,NVIDIA Parakeet v3,Whisper base.en + word list,1.0
+all,NVIDIA Parakeet v3,Whisper base.en,1.0
+all,Whisper base.en,Whisper base.en + word list,0.9455

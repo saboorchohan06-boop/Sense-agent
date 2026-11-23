@@ -5,6 +5,7 @@ import HomeScreen from '../screens/HomeScreen';
 import SpeakScreen from '../screens/SpeakScreen';
 import LlmTestScreen from '../screens/LlmTestScreen';
 import HarnessScreen from '../screens/HarnessScreen';
+import SpeechBenchScreen from '../screens/SpeechBenchScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
 // This type is what gives each screen its navigation.navigate() autocomplete + safety
@@ -13,6 +14,7 @@ export type RootStackParamList = {
   Speak: undefined;
   LlmTest: undefined;
   Harness: undefined;
+  SpeechBench: undefined;
   Settings: undefined;
 };
 
@@ -29,6 +31,7 @@ export default function AppNavigator() {
         {/* Developer screens (debug builds only): keep the top bar with its back arrow */}
         <Stack.Screen name="LlmTest" component={LlmTestScreen} options={{ title: 'LLM Test' }} />
         <Stack.Screen name="Harness" component={HarnessScreen} options={{ title: 'Benchmark' }} />
+        <Stack.Screen name="SpeechBench" component={SpeechBenchScreen} options={{ title: 'Speech Test' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );

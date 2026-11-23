@@ -2,8 +2,9 @@
 // The Speak screen in Design A. ONE screen that moves through "phases" (states):
 //   starting → listening → working → heard
 //   and, when something is missing: micNeeded, nothingHeard, problem
-// Whisper (Module 1) works as before. What is new: the look, the voice ring,
-// stopping by itself when the user goes quiet, and TalkBack announcements.
+// The speech model (Parakeet or Whisper) is chosen in src/audio/speechEngine.ts.
+// This screen adds: the look, the voice ring, stopping by itself when the user
+// goes quiet, and TalkBack announcements.
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -18,8 +19,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AudioRecord from 'react-native-audio-record';
-import { initWhisper } from 'whisper.rn';
+import { loadSpeechEngine, pickAppEngine, type SpeechEngine, type SpeechJob } from '../audio/speechEngine';
+import { setSoundListener, startRecording, stopRecorder, waitForRecorder } from '../audio/recorder';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import { themes, defaultTheme, size, font, motion } from '../theme/theme';
@@ -33,33 +34,23 @@ import { StopIcon, CloseIcon } from '../components/ButtonIcons';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Speak'>;
 
-// The type of the object initWhisper() gives back (the loaded model)
-type WhisperCtx = Awaited<ReturnType<typeof initWhisper>>;
-// The type of one running transcription ({ stop, promise })
-type WhisperTask = ReturnType<WhisperCtx['transcribe']>;
-
 type Phase = 'starting' | 'micNeeded' | 'listening' | 'working' | 'heard' | 'nothingHeard' | 'problem';
 type Problem = 'mic' | 'speech' | 'slow';
+type StopWhy = 'button' | 'quiet' | 'limit' | 'nothing'; // why the mic closed (shown in debug builds)
 
 const c = themes[defaultTheme];
-
-// Model is pushed to the phone with adb, not bundled in the APK.
-// Keeps the app small and lets us swap models without rebuilding.
-const MODEL_PATH = 'file:///data/user/0/com.senseagent/files/models/ggml-base.en-q8_0.bin';
-
-const audioOptions = {
-  sampleRate: 16000, // Whisper expects 16 kHz
-  channels: 1, // mono
-  bitsPerSample: 16,
-  audioSource: 6, // VOICE_RECOGNITION source on Android
-  wavFile: 'senseagent_recording.wav',
-};
 
 const TALKBACK_SETTLE_MS = 1800; // TalkBack users: wait until TalkBack stops talking, then open the mic
 const STILL_WORKING_MS = 10000; // after 10 s of work, say "Still working…"
 const GIVE_UP_MS = 30000; // after 30 s, stop and say so
-const STOP_TIMEOUT_MS = 4000; // the recorder must close within 4 s
 const RING_GROW = 0.18; // the voice ring grows at most 18%
+
+const STOP_TEXT: Record<StopWhy, string> = {
+  button: 'Stop button',
+  quiet: `${listenRules.silenceStopMs / 1000} s of quiet`,
+  limit: `${listenRules.maxMs / 1000} s limit`,
+  nothing: 'no speech',
+};
 
 const PROBLEM_TEXT: Record<Problem, string> = {
   mic: 'The microphone did not work. Nothing was done.',
@@ -67,42 +58,7 @@ const PROBLEM_TEXT: Record<Problem, string> = {
   slow: 'This took too long, so I stopped. Nothing was done.',
 };
 
-// ---------- Recorder helpers ----------
-// They live OUTSIDE the component because the phone has ONE recorder for the whole app.
-let recorderReady = false; // init() makes a new recorder every time, so we call it only once
-let pendingStop: Promise<unknown> = Promise.resolve(); // the last stop that may still be finishing
-
-function ensureRecorder() {
-  if (!recorderReady) {
-    AudioRecord.init(audioOptions);
-    recorderReady = true;
-  }
-}
-
-// Stop the recorder and get the .wav file path. Never call this when it is not recording:
-// the library would then wait forever (checked in its Android source code).
-function stopRecorder(): Promise<string> {
-  const stopping = withTimeout(AudioRecord.stop(), STOP_TIMEOUT_MS, 'The recorder did not stop');
-  pendingStop = stopping.catch(() => undefined);
-  return stopping;
-}
-
-// Give up on a promise that takes too long, instead of waiting forever
-function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(message)), ms);
-    promise.then(
-      (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
-}
+// The microphone recorder lives in src/audio/recorder.ts (shared with the Speech Test screen).
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -142,8 +98,9 @@ export default function SpeakScreen({ navigation }: Props) {
   const runRef = useRef(0); // ticket number: only the newest run may change the screen
   const recordingRef = useRef(false);
   const trackerRef = useRef<VoiceTracker | null>(null);
-  const modelRef = useRef<Promise<WhisperCtx> | null>(null);
-  const taskRef = useRef<WhisperTask | null>(null);
+  const modelRef = useRef<Promise<SpeechEngine> | null>(null);
+  const taskRef = useRef<SpeechJob | null>(null);
+  const micOpenedAtRef = useRef(0); // when the mic opened, to measure how long the user spoke
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const modelMsRef = useRef<number | null>(null);
   const devShownAtRef = useRef(0);
@@ -176,8 +133,7 @@ export default function SpeakScreen({ navigation }: Props) {
     setDevText('');
     ringScale.setValue(1);
     try {
-      await pendingStop; // never start while the last recording is still closing
-      ensureRecorder();
+      await waitForRecorder(); // never start while the last recording is still closing
       // Rule: SenseAgent never talks while the mic is open (it would hear itself).
       // So TalkBack says "Listening" FIRST, and the mic opens after it.
       if (await AccessibilityInfo.isScreenReaderEnabled()) {
@@ -186,11 +142,12 @@ export default function SpeakScreen({ navigation }: Props) {
       }
       if (!isCurrent(run)) return; // the user left or pressed something meanwhile
       trackerRef.current = new VoiceTracker(Date.now());
-      AudioRecord.start();
+      startRecording();
       recordingRef.current = true;
+      micOpenedAtRef.current = Date.now();
       setPhase('listening');
       // Safety net: if sound pieces stop arriving, still stop at the time limit
-      later(listenRules.maxMs + 2000, () => finishListening(run, 'transcribe'));
+      later(listenRules.maxMs + 2000, () => finishListening(run, 'limit'));
     } catch (e) {
       if (isCurrent(run)) showProblem('mic', e);
     }
@@ -220,33 +177,35 @@ export default function SpeakScreen({ navigation }: Props) {
     }
 
     if (event === 'nudge') setNudge(true);
-    else if (event === 'finished' || event === 'timeLimit') finishListening(runRef.current, 'transcribe');
-    else if (event === 'nothingHeard') finishListening(runRef.current, 'discard');
+    else if (event === 'finished') finishListening(runRef.current, 'quiet');
+    else if (event === 'timeLimit') finishListening(runRef.current, 'limit');
+    else if (event === 'nothingHeard') finishListening(runRef.current, 'nothing');
   };
 
   // ----- 3. Close the mic -----
-  const finishListening = async (run: number, then: 'transcribe' | 'discard') => {
+  const finishListening = async (run: number, why: StopWhy) => {
     if (!isCurrent(run) || !recordingRef.current) return; // already closed
     recordingRef.current = false;
+    const spokeMs = Date.now() - micOpenedAtRef.current;
     clearTimers();
     ringScale.setValue(1);
     setDevText('');
     try {
       const filePath = await stopRecorder(); // after this line the mic is fully closed
       if (!isCurrent(run)) return; // the user left meanwhile
-      if (then === 'discard') {
+      if (why === 'nothing') {
         setPhase('nothingHeard');
         return;
       }
       setPhase('working'); // only now, so TalkBack's "Working on it" is never recorded
-      await transcribe(run, filePath);
+      await transcribe(run, filePath, `mic open ${(spokeMs / 1000).toFixed(1)} s, closed by ${STOP_TEXT[why]}`);
     } catch (e) {
       if (isCurrent(run)) showProblem('mic', e);
     }
   };
 
-  // ----- 4. Whisper turns the recording into words -----
-  const transcribe = async (run: number, filePath: string) => {
+  // ----- 4. The speech model turns the recording into words -----
+  const transcribe = async (run: number, filePath: string, micInfo: string) => {
     const t0 = Date.now();
     later(STILL_WORKING_MS, () => {
       if (isCurrent(run)) setStillWorking(true);
@@ -260,20 +219,20 @@ export default function SpeakScreen({ navigation }: Props) {
     try {
       const loading = modelRef.current;
       if (!loading) throw new Error('The speech model was never started');
-      const ctx = await loading; // waits here if the model is still loading
+      const engine = await loading; // waits here if the model is still loading
       if (!isCurrent(run)) return;
       // whisper.rn expects a file:// URI
       const uri = filePath.startsWith('file://') ? filePath : `file://${filePath}`;
-      const task = ctx.transcribe(uri, { language: 'en' });
+      const task = engine.transcribe(uri);
       taskRef.current = task;
-      const { result, isAborted } = await task.promise;
+      const { text, isAborted } = await task.promise;
       taskRef.current = null;
       if (!isCurrent(run) || isAborted) return;
       clearTimers();
-      const words = cleanTranscript(result);
+      const words = cleanTranscript(text);
       if (__DEV__) {
-        const model = modelMsRef.current !== null ? `Model loaded in ${modelMsRef.current} ms · ` : '';
-        setDevText(`${model}words ready ${Date.now() - t0} ms after the mic closed`);
+        const load = modelMsRef.current !== null ? ` · model loaded in ${modelMsRef.current} ms` : '';
+        setDevText(`${engine.name} · ${micInfo} · words ready ${Date.now() - t0} ms after the mic closed${load}`);
       }
       if (words) {
         setHeardText(words);
@@ -315,17 +274,18 @@ export default function SpeakScreen({ navigation }: Props) {
 
   // ----- When the screen opens / closes -----
   useEffect(() => {
-    // Start loading Whisper now; the user talks meanwhile, so the wait is hidden
+    // Start loading the speech model now; the user talks meanwhile, so the wait is hidden
     const t0 = Date.now();
-    const loading = initWhisper({ filePath: MODEL_PATH });
+    // pickAppEngine: the first model in APP_ENGINE_ORDER whose file is on the phone
+    const loading = pickAppEngine().then(loadSpeechEngine);
     modelRef.current = loading;
     loading.then(
       () => {
         modelMsRef.current = Date.now() - t0;
       },
-      (e) => console.warn('Whisper model load failed:', e),
+      (e) => console.warn('Speech model load failed:', e),
     );
-    AudioRecord.on('data', (piece) => latest.current.onSoundPiece(piece));
+    setSoundListener((piece) => latest.current.onSoundPiece(piece));
     latest.current.checkMicThenListen();
 
     // Screen closes (Back, Cancel, Home): stop everything and free the memory
@@ -340,7 +300,7 @@ export default function SpeakScreen({ navigation }: Props) {
       (task ? task.stop() : Promise.resolve())
         .catch(() => undefined)
         .then(() => loading)
-        .then((ctx) => ctx.release())
+        .then((engine) => engine.release())
         .catch(() => undefined);
     };
   }, []);
@@ -423,7 +383,7 @@ export default function SpeakScreen({ navigation }: Props) {
           variant="danger"
           icon={<StopIcon color={c.onDanger} />}
           hint="Stops listening and uses what you said"
-          onPress={() => finishListening(runRef.current, 'transcribe')}
+          onPress={() => finishListening(runRef.current, 'button')}
         />
       );
       break;

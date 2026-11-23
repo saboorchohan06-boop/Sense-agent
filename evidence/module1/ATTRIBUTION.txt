@@ -1,0 +1,4 @@
+Audio clips and transcripts from Svarah (AI4Bharat), licence CC BY 4.0
+https://huggingface.co/datasets/ai4bharat/Svarah
+T. Javed et al., 'Svarah: Evaluating English ASR Systems on Indian Accents', Interspeech 2023.
+Changes: converted to 16 kHz mono 16-bit WAV; 916 clips (all Urdu/Punjabi/Sindhi/Kashmiri speakers' clips).

@@ -1,0 +1,4 @@
+"engine","items","wer","ownWer","publicWer","perfect","medianMs","maxMs","loadMs","rtf","file"
+"Whisper base.en","936","0.12034358839512665","0.12","0.12034739454094293","416","7377","23269","507","1.320","results/asr_whisper-base_2026-11-22T17-28-33.json"
+"Whisper base.en + word list","936","0.12411254272942414","0.104","0.12433534207727756","398","7636","19382","378","1.360","results/asr_whisper-base-prompt_2026-11-22T17-28-33.json"
+"NVIDIA Parakeet v3","936","0.1453238671224472","0.088","0.14595887982984757","422","4896","33378","1940","1.056","results/asr_parakeet_2026-11-22T17-28-33.json"

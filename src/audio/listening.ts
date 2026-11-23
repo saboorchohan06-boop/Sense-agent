@@ -16,7 +16,7 @@ export const listenRules = {
   silenceStopMs: 2000, // after speech, 2 s of quiet = the user has finished → stop by itself
   nudgeMs: 5000, // no speech after 5 s → show "I'm listening. Please speak."
   nothingMs: 10000, // still nothing after 10 s → stop: "I didn't hear any words"
-  maxMs: 15000, // never record more than 15 s (Whisper reads 30-second windows)
+  maxMs: 20000, // never record more than 20 s (was 15 s: too short for a slow, long message)
 } as const;
 
 // ---------- 1) Loudness of one piece of sound ----------
@@ -123,11 +123,35 @@ export class VoiceTracker {
   }
 }
 
-// ---------- 3) Clean Whisper's text ----------
+// ---------- 3) Clean the model's text ----------
+// Version number of these cleaning rules. Saved in every Speech Test result file,
+// so we always know which rules produced which numbers.
+// v1 (22 Nov): remove sound tags. v2 (22 Nov): also Russian letters → English letters.
+export const CLEANUP_VERSION = 2;
+
+// Parakeet v3 also knows Russian, Ukrainian and Bulgarian. For a word it doesn't know
+// (like "Abbu") it sometimes writes Russian letters: "Калабу". SenseAgent is English-only,
+// so we turn those letters back into English letters: "Калабу" → "Kalabu".
+const CYRILLIC_TO_LATIN: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', ґ: 'g', д: 'd', е: 'e', ё: 'yo', є: 'ye', ж: 'zh', з: 'z',
+  и: 'i', і: 'i', ї: 'yi', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '',
+  ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+export function toLatinLetters(text: string): string {
+  return text.replace(/[\u0400-\u04FF]/g, (ch) => {
+    const lower = ch.toLowerCase();
+    const latin = CYRILLIC_TO_LATIN[lower];
+    if (latin === undefined) return ''; // a rare letter we don't know: drop it
+    return ch === lower || latin === '' ? latin : latin[0].toUpperCase() + latin.slice(1);
+  });
+}
+
 // Whisper writes sounds it hears as tags: [BLANK_AUDIO], (wind blowing), *music*.
 // These are not the user's words, so we remove them.
 export function cleanTranscript(raw: string): string {
-  return raw
+  return toLatinLetters(raw)
     .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

@@ -59,6 +59,12 @@ export default function HomeScreen({ navigation }: Props) {
                 height="small"
                 onPress={() => navigation.navigate('Harness')}
               />
+              <PillButton
+                label="Speech Test (dev)"
+                variant="outline"
+                height="small"
+                onPress={() => navigation.navigate('SpeechBench')}
+              />
             </>
           )}
           <PillButton
