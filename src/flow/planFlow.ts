@@ -1,0 +1,159 @@
+// src/flow/planFlow.ts
+// What SenseAgent does with a plan from Qwen (Module 2), in plain rules:
+//   1. cleanPlan  = the clean-up check after the AI (FE-2.6): remove what the user never said
+//   2. decideNext = which screen comes next (answer, ask, find contact, confirm, didn't understand)
+//   3. the sentences: questions, confirmations, summaries (spoken in Step 10)
+// Pure logic: no phone, no screen, so it is unit-tested on the PC (__tests__/planFlow.test.ts).
+import { INTENTS, type Intent, type Plan } from '../llm/prompt';
+
+// Which details each command may have (same list as the system prompt in prompt.ts)
+const ALLOWED: Record<Intent, string[]> = {
+  call_contact: ['contact'],
+  send_message: ['contact', 'app', 'message'],
+  set_reminder: ['title', 'time', 'date'],
+  set_alarm: ['time'],
+  navigate_to: ['destination'],
+  open_app: ['app'],
+  get_time: [],
+  unknown: [],
+};
+
+// Details we cannot do without, and the question to ask when one is missing (test-set rule 9)
+const REQUIRED: Record<Intent, { slot: string; question: string }[]> = {
+  call_contact: [{ slot: 'contact', question: 'Who should I call?' }],
+  send_message: [
+    { slot: 'contact', question: 'Who should I send the message to?' },
+    { slot: 'message', question: 'What should the message say?' },
+  ],
+  set_reminder: [
+    { slot: 'title', question: 'What should I remind you about?' },
+    { slot: 'time', question: 'What time should I remind you?' },
+  ],
+  set_alarm: [{ slot: 'time', question: 'What time should the alarm ring?' }],
+  navigate_to: [{ slot: 'destination', question: 'Where do you want to go?' }],
+  open_app: [{ slot: 'app', question: 'Which app should I open?' }],
+  get_time: [],
+  unknown: [],
+};
+
+const TIME_24H = /^([01]?\d|2[0-3]):[0-5]\d$/;
+
+const words = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ')} `;
+
+// ---------- 1. Clean-up check (FE-2.6) ----------
+// Our Module 2 benchmark showed Qwen3 sometimes ADDS things nobody said (e.g. "date": "today").
+// These rules remove them, so the user is never asked to confirm something they didn't say.
+export function cleanPlan(plan: Plan, heard: string): Plan {
+  const intent: Intent = (INTENTS as readonly string[]).includes(plan.intent) ? plan.intent : 'unknown';
+  const said = words(heard);
+  const slots: Record<string, string> = {};
+  for (const key of ALLOWED[intent]) {
+    const raw = plan.slots?.[key];
+    if (typeof raw !== 'string') continue;
+    let v = raw.trim();
+    if (!v) continue;
+    if (key === 'date') {
+      v = v.toLowerCase();
+      // keep "today"/"tomorrow" only if the user really said that word
+      if ((v !== 'today' && v !== 'tomorrow') || !said.includes(` ${v} `)) continue;
+    }
+    if (key === 'time') {
+      if (!TIME_24H.test(v)) continue; // not a clock time → treat as missing, so we ask
+      const [h, m] = v.split(':');
+      v = `${h.padStart(2, '0')}:${m}`;
+    }
+    if (key === 'app') {
+      v = v.toLowerCase();
+      if (intent === 'send_message' && v !== 'whatsapp' && v !== 'sms') continue;
+    }
+    if (key === 'contact') v = v.replace(/^my\s+/i, '').trim();
+    if (v) slots[key] = v;
+  }
+  return { intent, slots };
+}
+
+// ---------- 2. What comes next ----------
+export type Next =
+  | { kind: 'time'; sentence: string } // "What is the time?" → answer at once, no confirm (Design §9)
+  | { kind: 'notUnderstood' }
+  | { kind: 'ask'; slot: string; question: string } // a needed detail is missing
+  | { kind: 'findContact'; name: string } // call: find the person in the phone's contacts first
+  | { kind: 'confirm'; question: string; summary: string }; // everything else: Yes / No first
+
+export function decideNext(plan: Plan, now: Date): Next {
+  if (plan.intent === 'unknown') return { kind: 'notUnderstood' };
+  if (plan.intent === 'get_time') return { kind: 'time', sentence: `It is ${clock(now)}.` };
+  for (const need of REQUIRED[plan.intent]) {
+    if (!plan.slots[need.slot]) return { kind: 'ask', slot: need.slot, question: need.question };
+  }
+  if (plan.intent === 'call_contact') return { kind: 'findContact', name: plan.slots.contact };
+  return { kind: 'confirm', question: confirmQuestion(plan), summary: summary(plan) };
+}
+
+// ---------- 3. Sentences ----------
+// "19:30" → "7:30 PM": spoken times must be easy to check (our benchmark once saw 19:30 become 21:00)
+export function speakTime(hhmm: string): string {
+  const [hs, ms] = hhmm.split(':');
+  const h = Number(hs);
+  const suffix = h < 12 ? 'AM' : 'PM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${ms} ${suffix}`;
+}
+
+export function clock(now: Date): string {
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  return speakTime(`${hh}:${mm}`);
+}
+
+const APP_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', youtube: 'YouTube' };
+const appName = (a: string) => APP_NAMES[a] ?? a.charAt(0).toUpperCase() + a.slice(1);
+
+export function confirmQuestion(plan: Plan, contactName?: string): string {
+  const s = plan.slots;
+  switch (plan.intent) {
+    case 'call_contact':
+      return `Call ${contactName ?? s.contact}?`;
+    case 'send_message':
+      return `Send ${s.app ? `a ${appName(s.app)}` : 'a'} message to ${s.contact}: “${s.message}”?`;
+    case 'set_reminder':
+      return `Remind you ${s.date === 'tomorrow' ? 'tomorrow ' : ''}at ${speakTime(s.time)}: “${s.title}”?`;
+    case 'set_alarm':
+      return `Set an alarm for ${speakTime(s.time)}?`;
+    case 'navigate_to':
+      return `Get directions to ${s.destination}?`;
+    case 'open_app':
+      return `Open ${appName(s.app)}?`;
+    default:
+      return '';
+  }
+}
+
+// Short description for the Done screen
+export function summary(plan: Plan): string {
+  const s = plan.slots;
+  switch (plan.intent) {
+    case 'send_message':
+      return `Message to ${s.contact}${s.app ? ` on ${appName(s.app)}` : ''}: “${s.message}”`;
+    case 'set_reminder':
+      return `Reminder ${s.date === 'tomorrow' ? 'tomorrow ' : ''}at ${speakTime(s.time)}: “${s.title}”`;
+    case 'set_alarm':
+      return `Alarm at ${speakTime(s.time)}`;
+    case 'navigate_to':
+      return `Directions to ${s.destination}`;
+    case 'open_app':
+      return `Open ${appName(s.app)}`;
+    case 'call_contact':
+      return `Call ${s.contact}`;
+    default:
+      return '';
+  }
+}
+
+// The user answered a "Who should I call?" question: put the answer into the plan.
+// For a contact we use the words directly (then the name matching finds the person).
+// For other details (a time, a message) the caller asks Qwen again with both sentences.
+export function fillContact(plan: Plan, answer: string): Plan {
+  const name = answer.replace(/[.?!,]+$/g, '').replace(/^(call|to|my)\s+/i, '').trim();
+  return { intent: plan.intent, slots: { ...plan.slots, contact: name } };
+}

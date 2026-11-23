@@ -14,3 +14,6 @@
 -keep class com.rnwhisper.** { *; }
 
 -keep class com.rnllama.** { *; }
+
+-keep class com.rt2zz.reactnativecontacts.** {*;}
+-keepclassmembers class com.rt2zz.reactnativecontacts.** {*;}
