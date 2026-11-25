@@ -10,6 +10,7 @@ import type { RootStackParamList } from '../navigation/AppNavigator';
 import { themes, defaultTheme, size, font } from '../theme/theme';
 import PillButton from '../components/PillButton';
 import { loadBrain, type LoadStep } from '../ai/brain';
+import { prepareVoice } from '../device/device';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Ready'>;
 
@@ -30,6 +31,7 @@ export default function ReadyScreen({ navigation }: Props) {
   const start = () => {
     setFailed('');
     setDevText('');
+    prepareVoice(); // Step 10: start the phone's voice now, so the first spoken sentence is quick
     loadBrain((s) => alive.current && setStepText(STEP_TEXT[s])).then(
       (t) => {
         if (!alive.current) return;

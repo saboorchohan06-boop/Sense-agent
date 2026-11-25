@@ -8,9 +8,13 @@ import {
   decideNext,
   fillContact,
   looksLikeNewCommand,
+  messageApp,
   nameCase,
+  nextRingDay,
+  reminderFitsClock,
   repairCallWord,
   speakTime,
+  spokenName,
 } from '../src/flow/planFlow';
 
 const at = new Date(2026, 10, 23, 18, 5); // 23 Nov 2026, 6:05 PM
@@ -95,11 +99,48 @@ describe('phone test fixes (23 Nov)', () => {
   test('names in small letters get capitals on the screen', () => {
     expect(nameCase('umer')).toBe('Umer');
     expect(nameCase('McDonald')).toBe('McDonald');
-    expect(confirmQuestion({ intent: 'send_message', slots: { contact: 'umer', message: 'hi' } })).toBe('Send a message to Umer: “hi”?');
+    expect(confirmQuestion({ intent: 'send_message', slots: { contact: 'umer', message: 'hi' } })).toBe('Send a WhatsApp message to Umer: “hi”?');
   });
   test('answering "Who should I call?" with a new command is treated as a new command', () => {
     expect(looksLikeNewCommand('Open contacts.')).toBe(true);
     expect(looksLikeNewCommand('Kal Ali')).toBe(true);
     expect(looksLikeNewCommand('Muhammad Umar.')).toBe(false);
+  });
+});
+
+// ---------- Step 10c (25–26 Nov 2026): messages, reminders, directions really happen ----------
+
+describe('Step 10c', () => {
+  test('a message finds the person in the contacts first (like a call)', () => {
+    expect(decideNext({ intent: 'send_message', slots: { contact: 'Ammi', message: 'I will be late' } }, at)).toEqual({
+      kind: 'findContact',
+      name: 'Ammi',
+    });
+  });
+  test('no app named → WhatsApp; "sms" → the Messages app', () => {
+    expect(messageApp({ intent: 'send_message', slots: { contact: 'Ali', message: 'hi' } })).toBe('whatsapp');
+    expect(messageApp({ intent: 'send_message', slots: { contact: 'Ali', app: 'sms', message: 'hi' } })).toBe('sms');
+    expect(confirmQuestion({ intent: 'send_message', slots: { contact: 'Ali', app: 'sms', message: 'Dinner is ready' } }, 'Ali Khan')).toBe(
+      'Send an SMS to Ali Khan: “Dinner is ready”?',
+    );
+  });
+  test('a reminder says honestly that it is an alarm', () => {
+    const n = decideNext({ intent: 'set_reminder', slots: { title: 'take eye drops', time: '19:30' } }, at);
+    expect(n.kind === 'confirm' ? n.question : '').toBe('Set an alarm at 7:30 PM to remind you: “take eye drops”?');
+  });
+  test('spoken names lose dots ("Mama. Ji" was read with a pause on 25 Nov)', () => {
+    expect(spokenName('Mama. Ji')).toBe('Mama Ji');
+    expect(spokenName('Ali_Office')).toBe('Ali Office');
+    expect(spokenName('Muhammad Umar')).toBe('Muhammad Umar');
+  });
+  test('the Clock app rings at the NEXT time: later today, or tomorrow if that time has passed', () => {
+    expect(nextRingDay('19:30', at)).toBe('today'); // it is 6:05 PM
+    expect(nextRingDay('07:30', at)).toBe('tomorrow');
+    expect(nextRingDay('18:05', at)).toBe('tomorrow'); // this very minute → tomorrow (as the Clock app does)
+  });
+  test('"tomorrow at 9 PM" said at 6 PM cannot be a Clock alarm (it would ring today) → not set', () => {
+    expect(reminderFitsClock('21:00', 'tomorrow', at)).toBe(false);
+    expect(reminderFitsClock('08:00', 'tomorrow', at)).toBe(true);
+    expect(reminderFitsClock('21:00', undefined, at)).toBe(true);
   });
 });

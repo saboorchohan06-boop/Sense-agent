@@ -5,6 +5,8 @@
 //   3. the sentences: questions, confirmations, summaries (spoken in Step 10)
 //   4. small repairs from the phone test (23 Nov): "Kal Ali" → "Call Ali" before planning;
 //      an answer that is really a new command
+//   5. Step 10c: messages find the contact first (like calls); WhatsApp when no app was said;
+//      a reminder is (for now) a Clock alarm with the reminder's name
 // Pure logic: no phone, no screen, so it is unit-tested on the PC (__tests__/planFlow.test.ts).
 import { INTENTS, type Intent, type Plan } from '../llm/prompt';
 import { CALL_WORD } from '../contacts/matchName';
@@ -90,7 +92,7 @@ export type Next =
   | { kind: 'time'; sentence: string } // "What is the time?" → answer at once, no confirm (Design §9)
   | { kind: 'notUnderstood' }
   | { kind: 'ask'; slot: string; question: string } // a needed detail is missing
-  | { kind: 'findContact'; name: string } // call: find the person in the phone's contacts first
+  | { kind: 'findContact'; name: string } // call / message: find the person in the phone's contacts first
   | { kind: 'confirm'; question: string; summary: string }; // everything else: Yes / No first
 
 export function decideNext(plan: Plan, now: Date): Next {
@@ -99,7 +101,8 @@ export function decideNext(plan: Plan, now: Date): Next {
   for (const need of REQUIRED[plan.intent]) {
     if (!plan.slots[need.slot]) return { kind: 'ask', slot: need.slot, question: need.question };
   }
-  if (plan.intent === 'call_contact') return { kind: 'findContact', name: plan.slots.contact };
+  // Calls AND messages (Step 10c) need a real person with a number from the phone's contacts
+  if (plan.intent === 'call_contact' || plan.intent === 'send_message') return { kind: 'findContact', name: plan.slots.contact };
   return { kind: 'confirm', question: confirmQuestion(plan), summary: summary(plan) };
 }
 
@@ -120,19 +123,31 @@ export function clock(now: Date): string {
 }
 
 const APP_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', youtube: 'YouTube' };
+// Step 10c (Abdul's choice, 25 Nov): "Send a message to Ammi" with no app named → WhatsApp,
+// the app most families here use. Saying "SMS" (or "No, SMS" at the question) uses the Messages app.
+export const DEFAULT_MESSAGE_APP = 'whatsapp';
+export const messageApp = (plan: Plan): 'whatsapp' | 'sms' => (plan.slots.app === 'sms' ? 'sms' : DEFAULT_MESSAGE_APP);
 // "umer" → "Umer": names written by the AI in small letters look careless on the screen
 export const nameCase = (n: string) => (n === n.toLowerCase() ? n.replace(/\b[a-z]/g, (ch) => ch.toUpperCase()) : n);
-const appName = (a: string) => APP_NAMES[a] ?? a.charAt(0).toUpperCase() + a.slice(1);
+export const appName = (a: string) => APP_NAMES[a] ?? a.charAt(0).toUpperCase() + a.slice(1);
+// Phone test 25 Nov: the contact "Mama. Ji" was spoken "Call Mama… Ji?" (the dot made a pause).
+// Names in questions lose dots, dashes and underscores: "Mama. Ji" → "Mama Ji", "Ali_Office" → "Ali Office".
+export const spokenName = (n: string) => n.replace(/[._\-,;:]+/g, ' ').replace(/\s+/g, ' ').trim() || n;
 
 export function confirmQuestion(plan: Plan, contactName?: string): string {
   const s = plan.slots;
   switch (plan.intent) {
     case 'call_contact':
       return `Call ${contactName ?? nameCase(s.contact)}?`;
-    case 'send_message':
-      return `Send ${s.app ? `a ${appName(s.app)}` : 'a'} message to ${nameCase(s.contact)}: “${s.message}”?`;
+    case 'send_message': {
+      const who = contactName ?? nameCase(s.contact);
+      return messageApp(plan) === 'sms'
+        ? `Send an SMS to ${who}: “${s.message}”?`
+        : `Send a WhatsApp message to ${who}: “${s.message}”?`;
+    }
     case 'set_reminder':
-      return `Remind you ${s.date === 'tomorrow' ? 'tomorrow ' : ''}at ${speakTime(s.time)}: “${s.title}”?`;
+      // Honest: for now the reminder IS an alarm in the Clock app (talking reminders = Module 6)
+      return `Set an alarm ${s.date === 'tomorrow' ? 'for tomorrow ' : ''}at ${speakTime(s.time)} to remind you: “${s.title}”?`;
     case 'set_alarm':
       return `Set an alarm for ${speakTime(s.time)}?`;
     case 'navigate_to':
@@ -163,6 +178,20 @@ export function summary(plan: Plan): string {
     default:
       return '';
   }
+}
+
+// ---------- Step 10c: when will a Clock alarm ring? ----------
+// Android's Clock app rings at the NEXT time the clock shows that time (no date can be given).
+// So a time still to come today rings today; a time already past (or now) rings tomorrow.
+export function nextRingDay(hhmm: string, now: Date): 'today' | 'tomorrow' {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m <= now.getHours() * 60 + now.getMinutes() ? 'tomorrow' : 'today';
+}
+
+// "Remind me TOMORROW at 9 PM", said at 8 AM: the Clock app would ring TODAY at 9 PM, which is wrong.
+// Then we must not set it (and say so) instead of setting the wrong day.
+export function reminderFitsClock(hhmm: string, date: string | undefined, now: Date): boolean {
+  return date !== 'tomorrow' || nextRingDay(hhmm, now) === 'tomorrow';
 }
 
 // The user answered a "Who should I call?" question: put the answer into the plan.
