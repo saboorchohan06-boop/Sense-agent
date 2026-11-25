@@ -42,7 +42,7 @@ import { StopIcon, CloseIcon } from '../components/ButtonIcons';
 import { brainTimes, getPlanner, getSpeech } from '../ai/brain';
 import { runCommand } from '../llm/complete';
 import type { Plan } from '../llm/prompt';
-import { cleanPlan, decideNext, fillContact } from '../flow/planFlow';
+import { cleanPlan, decideNext, fillContact, looksLikeNewCommand, repairCallWord } from '../flow/planFlow';
 import { callFromHeardText, matchContact, type MatchResult, type PhoneContact } from '../contacts/matchName';
 import { askContactsAccess, hasContactsAccess, readPhoneContacts } from '../contacts/phoneContacts';
 import { openDialer } from '../actions/dial';
@@ -310,13 +310,14 @@ export default function SpeakScreen({ navigation }: Props) {
       setHeardText(words);
       const pending = pendingRef.current;
       pendingRef.current = null;
-      if (pending && pending.slot === 'contact') {
+      if (pending && pending.slot === 'contact' && !looksLikeNewCommand(words)) {
         // Answer to "Who should I call?": the words ARE the name
         await handlePlan(run, fillContact(pending.plan, words), `${pending.heard} ${words}`);
-      } else if (pending) {
+      } else if (pending && pending.slot !== 'contact') {
         // Answer to "What time…?" etc.: Qwen reads both sentences together
         await planWords(run, `${pending.heard} ${words}`);
       } else {
+        // A new command (also when the user answered a question with a new command, "Open contacts")
         await planWords(run, words);
       }
     } catch (e) {
@@ -338,12 +339,16 @@ export default function SpeakScreen({ navigation }: Props) {
     });
     try {
       planningRef.current = true;
-      // The SAME function and settings as the benchmark (mode B3 = grammar on)
-      const result = await runCommand(getPlanner(), text, true);
+      // The SAME function and settings as the benchmark (mode B3 = grammar on).
+      // "Kal Ali" → "Call Ali" first (phone test 23 Nov); the screen keeps showing what was heard.
+      const result = await runCommand(getPlanner(), repairCallWord(text), true);
       planningRef.current = false;
       if (!isCurrent(run)) return;
       clearTimers();
-      if (__DEV__) setDevText((d) => `${d}${d ? ' · ' : ''}plan ${result.ms} ms: ${result.raw}`);
+      if (__DEV__) {
+        const answer = result.raw.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // hide Qwen's empty "thinking" block
+        setDevText((d) => `${d}${d ? ' · ' : ''}plan ${result.ms} ms: ${answer}`);
+      }
       const plan = result.plan ? cleanPlan(result.plan, text) : null; // FE-2.6 clean-up check
       if (!plan) {
         setPhase('notUnderstood');
@@ -709,6 +714,7 @@ export default function SpeakScreen({ navigation }: Props) {
     case 'choose':
       title = 'Which one?';
       text = sayName ? `I found more than one “${sayName}”.` : 'I found more than one match.';
+      middle = heardBox;
       buttons = (
         <>
           {options.map((o) => (
@@ -794,7 +800,7 @@ export default function SpeakScreen({ navigation }: Props) {
   }
 
   // TalkBack says each new phase out loud, but never while the mic is open
-  const showsHeard = ['planning', 'time', 'ask', 'confirm', 'notFound', 'notUnderstood'].includes(phase);
+  const showsHeard = ['planning', 'time', 'ask', 'choose', 'confirm', 'notFound', 'notUnderstood'].includes(phase);
   const spoken =
     phase === 'starting' || phase === 'listening'
       ? ''

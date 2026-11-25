@@ -96,3 +96,43 @@ describe('"call" and the name heard as one strange word', () => {
     expect(rescue('Calculator')).toBe('none');
   });
 });
+
+// ---------- Mistakes found in the phone test (23 Nov 2026), with made-up names and numbers ----------
+describe('phone test fixes (23 Nov)', () => {
+  const book2: PhoneContact[] = [
+    { id: '1', name: 'Ammi', number: '+920000000101' },
+    { id: '2', name: 'Hina Mother', number: '+920000000102' }, // someone else's mother
+    { id: '3', name: 'Meter Reader', number: '+920000000103' },
+    { id: '4', name: 'Motorway Helpline', number: '+920000000104' },
+    { id: '5', name: 'Muhammad Umar', number: '+920000000105' },
+    { id: '6', name: 'Ali Bhai', number: '+920000000106' },
+    { id: '7', name: 'Kamran Bhai', number: '+920000000107' },
+  ];
+  const pick = (heard: string, contacts = book2) => {
+    const r = matchContact(heard, contacts);
+    return r.kind === 'one' ? r.contact.name : r.kind === 'several' ? r.options.map((c) => c.name) : 'none';
+  };
+
+  test('"my mother" → Ammi, never "Meter Reader" or "Motorway Helpline" (they only SOUND like mother)', () => {
+    expect(pick('my mother')).toBe('Ammi');
+  });
+  test('no own-family contact → "Hina Mother" is offered, still never Meter Reader', () => {
+    expect(pick('my mother', book2.filter((c) => c.name !== 'Ammi'))).toBe('Hina Mother');
+  });
+  test('no mother contact at all → none (no sound-alike stranger)', () => {
+    expect(pick('mother', book2.filter((c) => !/mother|ammi/i.test(c.name)))).toBe('none');
+  });
+  test('"Ali bhai" → Ali Bhai (the name counts, not only "brother")', () => {
+    expect(pick('Ali bhai')).toBe('Ali Bhai');
+  });
+  test('Parakeet\'s Russian-style spelling: "Makhammad umar" → Muhammad Umar', () => {
+    expect(pick('Makhammad umar')).toBe('Muhammad Umar');
+  });
+  test('"call" left inside the name: "Kal Makhammad umar" → Muhammad Umar', () => {
+    expect(pick('Kal Makhammad umar')).toBe('Muhammad Umar');
+  });
+  test('joined: "Kalmakhmad umar." → Muhammad Umar', () => {
+    const r = callFromHeardText('Kalmakhmad umar.', book2);
+    expect(r.kind === 'one' ? r.contact.name : r.kind).toBe('Muhammad Umar');
+  });
+});

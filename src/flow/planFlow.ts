@@ -3,8 +3,11 @@
 //   1. cleanPlan  = the clean-up check after the AI (FE-2.6): remove what the user never said
 //   2. decideNext = which screen comes next (answer, ask, find contact, confirm, didn't understand)
 //   3. the sentences: questions, confirmations, summaries (spoken in Step 10)
+//   4. small repairs from the phone test (23 Nov): "Kal Ali" → "Call Ali" before planning;
+//      an answer that is really a new command
 // Pure logic: no phone, no screen, so it is unit-tested on the PC (__tests__/planFlow.test.ts).
 import { INTENTS, type Intent, type Plan } from '../llm/prompt';
+import { CALL_WORD } from '../contacts/matchName';
 
 // Which details each command may have (same list as the system prompt in prompt.ts)
 const ALLOWED: Record<Intent, string[]> = {
@@ -39,6 +42,13 @@ const REQUIRED: Record<Intent, { slot: string; question: string }[]> = {
 const TIME_24H = /^([01]?\d|2[0-3]):[0-5]\d$/;
 
 const words = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ')} `;
+const plainText = (s: string) => s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// The message is just the command again ("send a message to Umar"), or the whole sentence
+function isCommandEcho(message: string, heard: string): boolean {
+  const m = plainText(message);
+  return !m || m === plainText(heard) || /\b(send (a |the )?message|message to)\b/.test(m);
+}
 
 // ---------- 1. Clean-up check (FE-2.6) ----------
 // Our Module 2 benchmark showed Qwen3 sometimes ADDS things nobody said (e.g. "date": "today").
@@ -67,6 +77,9 @@ export function cleanPlan(plan: Plan, heard: string): Plan {
       if (intent === 'send_message' && v !== 'whatsapp' && v !== 'sms') continue;
     }
     if (key === 'contact') v = v.replace(/^my\s+/i, '').trim();
+    // Phone test 23 Nov: "Send a message to Umar." gave message = "send a message to Umar".
+    // A message that only repeats the command is not a message → treat as missing, so we ask.
+    if (key === 'message' && isCommandEcho(v, heard)) continue;
     if (v) slots[key] = v;
   }
   return { intent, slots };
@@ -107,15 +120,17 @@ export function clock(now: Date): string {
 }
 
 const APP_NAMES: Record<string, string> = { whatsapp: 'WhatsApp', sms: 'SMS', youtube: 'YouTube' };
+// "umer" → "Umer": names written by the AI in small letters look careless on the screen
+export const nameCase = (n: string) => (n === n.toLowerCase() ? n.replace(/\b[a-z]/g, (ch) => ch.toUpperCase()) : n);
 const appName = (a: string) => APP_NAMES[a] ?? a.charAt(0).toUpperCase() + a.slice(1);
 
 export function confirmQuestion(plan: Plan, contactName?: string): string {
   const s = plan.slots;
   switch (plan.intent) {
     case 'call_contact':
-      return `Call ${contactName ?? s.contact}?`;
+      return `Call ${contactName ?? nameCase(s.contact)}?`;
     case 'send_message':
-      return `Send ${s.app ? `a ${appName(s.app)}` : 'a'} message to ${s.contact}: “${s.message}”?`;
+      return `Send ${s.app ? `a ${appName(s.app)}` : 'a'} message to ${nameCase(s.contact)}: “${s.message}”?`;
     case 'set_reminder':
       return `Remind you ${s.date === 'tomorrow' ? 'tomorrow ' : ''}at ${speakTime(s.time)}: “${s.title}”?`;
     case 'set_alarm':
@@ -134,7 +149,7 @@ export function summary(plan: Plan): string {
   const s = plan.slots;
   switch (plan.intent) {
     case 'send_message':
-      return `Message to ${s.contact}${s.app ? ` on ${appName(s.app)}` : ''}: “${s.message}”`;
+      return `Message to ${nameCase(s.contact)}${s.app ? ` on ${appName(s.app)}` : ''}: “${s.message}”`;
     case 'set_reminder':
       return `Reminder ${s.date === 'tomorrow' ? 'tomorrow ' : ''}at ${speakTime(s.time)}: “${s.title}”`;
     case 'set_alarm':
@@ -144,7 +159,7 @@ export function summary(plan: Plan): string {
     case 'open_app':
       return `Open ${appName(s.app)}`;
     case 'call_contact':
-      return `Call ${s.contact}`;
+      return `Call ${nameCase(s.contact)}`;
     default:
       return '';
   }
@@ -156,4 +171,28 @@ export function summary(plan: Plan): string {
 export function fillContact(plan: Plan, answer: string): Plan {
   const name = answer.replace(/[.?!,]+$/g, '').replace(/^(call|to|my)\s+/i, '').trim();
   return { intent: plan.intent, slots: { ...plan.slots, contact: name } };
+}
+
+// ---------- 4. Repairs found in the phone test (23 Nov 2026) ----------
+// In the pilot phone test (1 speaker) Parakeet wrote "call" as "Kal" or "Karl" ("Karl Shahid"),
+// and then Qwen answered "unknown". The 916 dataset clips heard "call" right 6 out of 6, so this is
+// NOT a proven common mistake, just a small safe rule (the user still confirms with Yes).
+// If the FIRST word sounds like "call", it becomes "Call" before planning.
+// The screen still shows what was really heard.
+export function repairCallWord(text: string): string {
+  const m = text.match(/^(\s*)([A-Za-z]+)(.*)$/s);
+  if (!m) return text;
+  const first = m[2].toLowerCase();
+  if (first === 'call' || !CALL_WORD.test(first)) return text; // CALL_WORD: kal, kaal, karl, kahl, kol, col
+  return `${m[1]}Call${m[3]}`;
+}
+
+// The app asked "Who should I call?" but the user said a NEW command ("Open contacts").
+// Then we plan it as a new command instead of searching for a person called "Open contacts".
+const COMMAND_START = new Set([
+  'call', 'send', 'set', 'remind', 'open', 'navigate', 'take', 'what', 'whats', 'tell', 'message', 'text', 'wake', 'show', 'directions',
+]);
+export function looksLikeNewCommand(answer: string): boolean {
+  const first = plainText(repairCallWord(answer)).split(' ')[0] ?? '';
+  return COMMAND_START.has(first);
 }

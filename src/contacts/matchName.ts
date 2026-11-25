@@ -4,6 +4,7 @@
 //   "Bilal Kan"     → Bilal Khan
 //   "my mother"     → the contact saved as "Ammi" (family words)
 //   "Kalabu"        → "call Abbu" (the model joined "call" and the name)
+//   "Makhammad"     → Muhammad   (Parakeet's Russian-style spelling: kh = h)
 // Pure logic: no phone, no screen. So it can be unit-tested on the PC (__tests__/contactMatch.test.ts).
 // Like Google Assistant: one clear match → confirm; two close ones → ask "Which one?"; none → say so.
 
@@ -98,12 +99,20 @@ export function similarity(a: string, b: string): number {
 }
 
 // One heard word against one contact word: best of "spelled alike" and "sounds alike"
-function wordScore(heard: string, saved: string): number {
+function wordScoreOnce(heard: string, saved: string): number {
   const spelled = similarity(heard, saved);
   const ka = soundKey(heard);
   const kb = soundKey(saved);
   const sounds = ka.length >= 2 && ka === kb ? 0.95 : similarity(ka, kb) * 0.9;
   return Math.max(spelled, sounds);
+}
+
+// Parakeet sometimes writes a name in Russian letters; turned into English letters, the Russian "х"
+// becomes "kh", but in names it usually stands for an English "h": Мухаммад → "Mukhammad" = Muhammad.
+// So a heard word with "kh" is also tried with "h" (a real "Khan" still matches as "Khan").
+function wordScore(heard: string, saved: string): number {
+  const plain = wordScoreOnce(heard, saved);
+  return heard.includes('kh') ? Math.max(plain, wordScoreOnce(heard.replace(/kh/g, 'h'), saved)) : plain;
 }
 
 // The whole heard name against one contact.
@@ -125,23 +134,32 @@ export function nameScore(heard: string[], saved: string[]): number {
 }
 
 // ---------- 4. Find the contact ----------
+// How the speech model writes "call": call, kal, kaal, kol, kahl, karl, col
+const CALL_SOUND = /^(c|k)(a|aa|o|au|ah|ar)l{1,2}/; // at the start of a word ("Kalabu")
+export const CALL_WORD = /^(c|k)(a|aa|o|au|ah|ar)l{1,2}$/; // the whole word ("Kal Bilal")
+
 export function matchContact(heardName: string, contacts: PhoneContact[]): MatchResult {
   const heard = nameTokens(heardName);
+  // "Kal Makhammad Umar": the speech model heard "call" as "Kal"/"Karl" and it stayed in the name
+  if (heard.length >= 2 && CALL_WORD.test(heard[0])) heard.shift();
   if (!heard.length) return { kind: 'none' };
 
-  // Family word ("Ammi", "my mother", "dad")? → contacts whose name contains a word of that family group
-  const group = heard.length <= 2 ? heard.map((w) => FAMILY_OF.get(w)).find(Boolean) : undefined;
+  // Only family words ("Ammi", "my mother", "dad")? → contacts saved with a word of that family group.
+  // Exact family words only: sound keys are NOT used here, because "mother" sounds like
+  // "meter" and "motorway" (phone test 23 Nov: "Meter Reader" was offered for "mother").
+  const groups = new Set(heard.map((w) => FAMILY_OF.get(w)));
+  const group = groups.size === 1 ? [...groups][0] : undefined; // every heard word is in ONE family group
   if (group) {
-    const family = contacts.filter((c) =>
-      // exact family word, or the same sound if the sound key is long enough to be safe
-      // ("Ammijaan" = "ammijan"); short keys ("Am") would also fit names like "Amy"
-      nameTokens(c.name).some(
-        (w) => FAMILY_OF.get(w) === group || FAMILY[group].some((f) => soundKey(f).length >= 3 && soundKey(f) === soundKey(w)),
-      ),
-    );
+    const withWord = contacts
+      .map((c) => ({ c, words: nameTokens(c.name) }))
+      .filter((x) => x.words.some((w) => FAMILY_OF.get(w) === group));
+    // "Ammi" or "Ammi Jan" (only family words) is the user's own mother; "Hina Mother" is probably
+    // someone else's, so it is offered only when no own-family contact exists
+    const own = withWord.filter((x) => x.words.every((w) => FAMILY_OF.has(w)));
+    const family = (own.length ? own : withWord).map((x) => x.c);
     if (family.length === 1) return { kind: 'one', contact: family[0] };
     if (family.length > 1) return { kind: 'several', options: family.slice(0, 3) };
-    // no contact saved with a family word: fall through to normal name matching
+    return { kind: 'none' }; // no family contact saved: never guess a sound-alike stranger
   }
 
   const scored = contacts
@@ -162,8 +180,7 @@ export function matchContact(heardName: string, contacts: PhoneContact[]): Match
 }
 
 // ---------- 5. "Kalabu", "Kal Bilal Kan", "Karl Dr Rana": "call" + name heard as one strange word ----------
-// Used only when the planner said "unknown". Returns the contact name it found, or null.
-const CALL_SOUND = /^(c|k)(a|aa|o|au|ah|ar)l{1,2}/; // call, kal, kaal, kol, kahl, karl
+// Used only when the planner said "unknown". Returns the contact it found (or none).
 export function callFromHeardText(text: string, contacts: PhoneContact[]): MatchResult {
   const words = text
     .toLowerCase()

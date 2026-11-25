@@ -1,7 +1,17 @@
 // __tests__/planFlow.test.ts
 // Proof that the clean-up check (FE-2.6) and the "what comes next" rules are right.
 // Run on the PC:  npx jest planFlow
-import { cleanPlan, clock, confirmQuestion, decideNext, fillContact, speakTime } from '../src/flow/planFlow';
+import {
+  cleanPlan,
+  clock,
+  confirmQuestion,
+  decideNext,
+  fillContact,
+  looksLikeNewCommand,
+  nameCase,
+  repairCallWord,
+  speakTime,
+} from '../src/flow/planFlow';
 
 const at = new Date(2026, 10, 23, 18, 5); // 23 Nov 2026, 6:05 PM
 
@@ -60,5 +70,36 @@ describe('sentences', () => {
   });
   test('answer to "Who should I call?" fills the contact', () => {
     expect(fillContact({ intent: 'call_contact', slots: {} }, 'Muhammad Umar.').slots.contact).toBe('Muhammad Umar');
+  });
+});
+
+// ---------- Mistakes found in the phone test (23 Nov 2026) ----------
+
+describe('phone test fixes (23 Nov)', () => {
+  test('"Kal" / "Karl" at the start becomes "Call" before planning; real words stay', () => {
+    expect(repairCallWord('Kal Makhammad umar.')).toBe('Call Makhammad umar.');
+    expect(repairCallWord('Karl Shahid')).toBe('Call Shahid');
+    expect(repairCallWord('Call Ali')).toBe('Call Ali');
+    expect(repairCallWord('Calculator')).toBe('Calculator');
+    expect(repairCallWord('Open WhatsApp.')).toBe('Open WhatsApp.');
+  });
+  test('a message that only repeats the command is removed, so the app asks "What should the message say?"', () => {
+    const p = cleanPlan({ intent: 'send_message', slots: { contact: 'umer', message: 'send a message to Umar' } }, 'Send a message to Umar.');
+    expect(p.slots).toEqual({ contact: 'umer' });
+    expect(decideNext(p, at)).toEqual({ kind: 'ask', slot: 'message', question: 'What should the message say?' });
+  });
+  test('a real message is kept', () => {
+    const p = cleanPlan({ intent: 'send_message', slots: { contact: 'umer', message: 'I will be late ten minutes' } }, 'Send a message to umer that I will be late ten minutes.');
+    expect(p.slots.message).toBe('I will be late ten minutes');
+  });
+  test('names in small letters get capitals on the screen', () => {
+    expect(nameCase('umer')).toBe('Umer');
+    expect(nameCase('McDonald')).toBe('McDonald');
+    expect(confirmQuestion({ intent: 'send_message', slots: { contact: 'umer', message: 'hi' } })).toBe('Send a message to Umer: “hi”?');
+  });
+  test('answering "Who should I call?" with a new command is treated as a new command', () => {
+    expect(looksLikeNewCommand('Open contacts.')).toBe(true);
+    expect(looksLikeNewCommand('Kal Ali')).toBe(true);
+    expect(looksLikeNewCommand('Muhammad Umar.')).toBe(false);
   });
 });
