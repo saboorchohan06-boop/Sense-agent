@@ -10,6 +10,7 @@
 // Pure logic: no phone, no screen, so it is unit-tested on the PC (__tests__/planFlow.test.ts).
 import { INTENTS, type Intent, type Plan } from '../llm/prompt';
 import { CALL_WORD } from '../contacts/matchName';
+import { canonicalApp } from '../actions/apps';
 
 // Which details each command may have (same list as the system prompt in prompt.ts)
 const ALLOWED: Record<Intent, string[]> = {
@@ -77,6 +78,8 @@ export function cleanPlan(plan: Plan, heard: string): Plan {
     if (key === 'app') {
       v = v.toLowerCase();
       if (intent === 'send_message' && v !== 'whatsapp' && v !== 'sms') continue;
+      // Step 10e: "votsap" → "whatsapp" (closed list of apps the phone code can open; test-set rule 7)
+      if (intent === 'open_app') v = canonicalApp(v) ?? v;
     }
     if (key === 'contact') v = v.replace(/^my\s+/i, '').trim();
     // Phone test 23 Nov: "Send a message to Umar." gave message = "send a message to Umar".

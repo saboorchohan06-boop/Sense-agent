@@ -24,6 +24,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import android.view.HapticFeedbackConstants
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -258,16 +259,35 @@ class SenseAgentDeviceModule(reactContext: ReactApplicationContext) :
           else -> null
         }
     if (intent != null) {
-      promise.resolve(start(intent))
+      val ok = start(intent)
+      Log.i(TAG, "openApp key=$key standard door started=$ok")
+      promise.resolve(ok)
       return
     }
-    // Well-known apps by package name (startActivity needs no <queries> list on Android 11+)
+    // Well-known apps by package name.
+    // Step 10f (phone test 26 Nov, Android 13): "Open WhatsApp" did not open with only the
+    // MAIN/LAUNCHER + setPackage intent. Android's standard way to launch an app is
+    // getLaunchIntentForPackage(); on Android 11+ it needs the app in the manifest's <queries>
+    // list (added by tools/step10f_setup.ps1). The old way stays as a second try.
     val packages = PACKAGES[key]
     if (packages == null) {
+      Log.i(TAG, "openApp key=$key not in the app list")
       promise.resolve(false)
       return
     }
+    val pm = reactApplicationContext.packageManager
     for (pkg in packages) {
+      val launch =
+          try {
+            pm.getLaunchIntentForPackage(pkg)
+          } catch (e: Exception) {
+            null
+          }
+      Log.i(TAG, "openApp key=$key pkg=$pkg launchIntent=${launch != null}")
+      if (launch != null && start(launch)) {
+        promise.resolve(true)
+        return
+      }
       if (start(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg))) {
         promise.resolve(true)
         return
@@ -288,10 +308,16 @@ class SenseAgentDeviceModule(reactContext: ReactApplicationContext) :
       } else {
         reactApplicationContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       }
+      Log.i(TAG, "started $intent")
       true
     } catch (e: ActivityNotFoundException) {
+      Log.w(TAG, "no app for $intent")
       false
     } catch (e: SecurityException) {
+      Log.w(TAG, "not allowed: $intent", e)
+      false
+    } catch (e: Exception) {
+      Log.w(TAG, "could not start $intent", e) // Step 10f: never fail silently
       false
     }
   }
@@ -307,6 +333,8 @@ class SenseAgentDeviceModule(reactContext: ReactApplicationContext) :
 
   companion object {
     const val NAME = "NativeSenseAgentDevice"
+    // logcat tag: adb logcat -d -s SenseAgentDevice
+    private const val TAG = "SenseAgentDevice"
 
     private val PACKAGES: Map<String, List<String>> =
         mapOf(

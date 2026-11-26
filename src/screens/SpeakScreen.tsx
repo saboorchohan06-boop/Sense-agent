@@ -205,6 +205,7 @@ export default function SpeakScreen({ navigation }: Props) {
   const [options, setOptions] = useState<PhoneContact[]>([]); // "Which one?" choices
   const [confirmInfo, setConfirmInfo] = useState<ConfirmInfo | null>(null);
   const [doneInfo, setDoneInfo] = useState<DoneInfo | null>(null);
+  const [problemApp, setProblemApp] = useState(''); // Step 10e: the app that could not be opened
   const [devText, setDevText] = useState(''); // numbers for us: debug builds, or release with SHOW_TIMINGS (Step 11)
 
   const reduceMotion = useReduceMotion();
@@ -795,7 +796,10 @@ export default function SpeakScreen({ navigation }: Props) {
       });
       setPhase('done');
     } else if (action.type === 'openApp') {
-      if (!(await openAppNamed(action.app))) {
+      const opened = await openAppNamed(action.app);
+      console.log(`SA-APP name="${action.app}" opened=${opened}`); // Step 10e: evidence in logcat
+      if (!opened) {
+        setProblemApp(appName(action.app));
         showProblem('app');
         return;
       }
@@ -1136,7 +1140,8 @@ export default function SpeakScreen({ navigation }: Props) {
 
     case 'problem':
       title = COULD_NOT_FINISH.has(problem) ? 'I couldn’t finish' : 'Sorry, something went wrong';
-      sub = PROBLEM_TEXT[problem];
+      // Step 10e: say WHICH app could not be opened (Design §9: say what was not done)
+      sub = problem === 'app' && problemApp ? `I could not open ${problemApp} on this phone. Nothing was done.` : PROBLEM_TEXT[problem];
       buttons = (
         <>
           {tryAgainButton}

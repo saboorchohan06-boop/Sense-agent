@@ -172,3 +172,15 @@ describe('Step 10d: the app follows the words the user said (phone test 26 Nov)'
   });
 });
 
+describe('Step 10e: a misheard app name (phone test 26 Nov, release build)', () => {
+  test('"Open votsap." → app = whatsapp → "Open WhatsApp?"', () => {
+    const p = cleanPlan({ intent: 'open_app', slots: { app: 'votsap' } }, 'Open votsap.');
+    expect(p.slots.app).toBe('whatsapp');
+    const n = decideNext(p, at);
+    expect(n.kind === 'confirm' ? n.question : '').toBe('Open WhatsApp?');
+  });
+  test('an app not on our list keeps its heard name (the app then says it could not open it)', () => {
+    expect(cleanPlan({ intent: 'open_app', slots: { app: 'Ulife' } }, 'Open Ulife').slots.app).toBe('ulife');
+  });
+});
+
