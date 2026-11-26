@@ -68,6 +68,7 @@ import { callFromHeardText, matchContact, type MatchResult, type PhoneContact } 
 import { askContactsAccess, hasContactsAccess, readPhoneContacts } from '../contacts/phoneContacts';
 import { openDialer } from '../actions/dial';
 import { openDirections, openSmsDraft, openWhatsAppChat } from '../actions/doors';
+import { TIMINGS } from '../config/devTools';
 import { buzz, hasVoice, openAppNamed, say, setAlarmAt, stopSaying, tone } from '../device/device';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Speak'>;
@@ -89,6 +90,8 @@ type Phase =
   | 'nothingHeard'
   | 'problem'
   | 'cancelled'; // the user said "no" by voice
+// Step 11: the screens that END one request (the app has answered). The total time is measured up to these.
+const ANSWER_PHASES = new Set<Phase>(['time', 'ask', 'contactsNeeded', 'choose', 'confirm', 'notFound', 'notUnderstood', 'done', 'problem', 'cancelled']);
 type Problem =
   | 'mic'
   | 'speech'
@@ -201,7 +204,7 @@ export default function SpeakScreen({ navigation }: Props) {
   const [options, setOptions] = useState<PhoneContact[]>([]); // "Which one?" choices
   const [confirmInfo, setConfirmInfo] = useState<ConfirmInfo | null>(null);
   const [doneInfo, setDoneInfo] = useState<DoneInfo | null>(null);
-  const [devText, setDevText] = useState(''); // numbers for us, shown in debug builds only
+  const [devText, setDevText] = useState(''); // numbers for us: debug builds, or release with SHOW_TIMINGS (Step 11)
 
   const reduceMotion = useReduceMotion();
   const reduceMotionRef = useRef(reduceMotion);
@@ -213,6 +216,8 @@ export default function SpeakScreen({ navigation }: Props) {
 
   // ----- Memory that is NOT shown (ref: changing it does not redraw) -----
   const runRef = useRef(0); // ticket number: only the newest run may change the screen
+  // Step 11: times of the current request (mic closed → silence cut → words → plan → answer)
+  const timingRef = useRef<{ closedAt: number; micMs: number; cutMs: number; speechMs: number; planMs: number } | null>(null);
   const recordingRef = useRef(false);
   const trackerRef = useRef<VoiceTracker | null>(null);
   const taskRef = useRef<SpeechJob | null>(null);
@@ -350,7 +355,7 @@ export default function SpeakScreen({ navigation }: Props) {
         useNativeDriver: true,
       }).start();
     }
-    if (__DEV__ && now - devShownAtRef.current > 250) {
+    if (TIMINGS && now - devShownAtRef.current > 250) {
       devShownAtRef.current = now; // at most 4 updates per second
       setDevText(
         `Sound ${Math.round(db)} dB · speech above ${Math.round(tracker.speechBarDb)} dB · ` +
@@ -376,10 +381,12 @@ export default function SpeakScreen({ navigation }: Props) {
       const filePath = await stopRecorder(); // after this line the mic is fully closed
       if (!isCurrent(run)) return; // the user left meanwhile
       tone('micOff'); // falling "mic off" sound (the mic is already closed, so it is not recorded)
+      timingRef.current = null;
       if (why === 'nothing') {
         if (!backToQuestion()) setPhase('nothingHeard'); // silence after a question → the question again
         return;
       }
+      timingRef.current = { closedAt: Date.now(), micMs: spokeMs, cutMs: 0, speechMs: 0, planMs: 0 }; // Step 11
       setPhase('understanding'); // only now, so TalkBack's words are never recorded
       await transcribe(run, filePath, `mic open ${(spokeMs / 1000).toFixed(1)} s, closed by ${STOP_TEXT[why]}`);
     } catch (e) {
@@ -410,15 +417,22 @@ export default function SpeakScreen({ navigation }: Props) {
       const uri = filePath.startsWith('file://') ? filePath : `file://${filePath}`; // whisper.rn wants file://
       const task = engine.transcribe(uri);
       taskRef.current = task;
-      const { text, isAborted } = await task.promise;
+      const { text, isAborted, cutMs } = await task.promise;
       taskRef.current = null;
       if (!isCurrent(run) || isAborted) return;
       clearTimers();
       const words = cleanTranscript(text);
-      if (__DEV__) {
+      const speechMs = Date.now() - t0;
+      if (timingRef.current) {
+        timingRef.current.speechMs = speechMs;
+        timingRef.current.cutMs = cutMs ?? 0;
+      }
+      if (TIMINGS) {
         const load = brainTimes();
         setDevText(
-          `${engine.name} · ${micInfo} · words ready ${Date.now() - t0} ms after the mic closed` +
+          `${engine.name} · ${micInfo}` +
+            (cutMs ? ` · ${(cutMs / 1000).toFixed(1)} s of silence cut` : '') +
+            ` · words ready ${speechMs} ms after the mic closed` +
             (load ? ` · loaded at start: speech ${load.speechMs} ms, planner ${load.plannerMs} ms` : ''),
         );
       }
@@ -476,7 +490,8 @@ export default function SpeakScreen({ navigation }: Props) {
       planningRef.current = false;
       if (!isCurrent(run)) return;
       clearTimers();
-      if (__DEV__) {
+      if (timingRef.current) timingRef.current.planMs = result.ms;
+      if (TIMINGS) {
         const answer = result.raw.replace(/<think>[\s\S]*?<\/think>/g, '').trim(); // hide Qwen's empty "thinking" block
         setDevText((d) => `${d}${d ? ' · ' : ''}plan ${result.ms} ms: ${answer}`);
       }
@@ -1151,6 +1166,20 @@ export default function SpeakScreen({ navigation }: Props) {
     };
   }, [voiceLine]);
 
+  // Step 11 (BO-7 ≤ 15 s): total time from "mic closed" to the app's answer on screen.
+  // Shown on the timing line, and one log line per request for the measurement table:
+  //   adb logcat -d -s ReactNativeJS | Select-String SA-TIMING
+  useEffect(() => {
+    const t = timingRef.current;
+    if (!t || !ANSWER_PHASES.has(phase)) return;
+    timingRef.current = null;
+    const total = Date.now() - t.closedAt;
+    if (TIMINGS) setDevText((d) => `${d}${d ? ' · ' : ''}total ${(total / 1000).toFixed(1)} s from mic closed to answer`);
+    console.log(
+      `SA-TIMING mic=${t.micMs} cut=${t.cutMs} speech=${t.speechMs} plan=${t.planMs} total=${total} answer=${phase} heard="${heardText}"`,
+    );
+  }, [phase]);
+
   // Buzz (Design §12): CONFIRM when something was done, REJECT when it was not
   useEffect(() => {
     if (phase === 'done') buzz('confirm');
@@ -1169,7 +1198,7 @@ export default function SpeakScreen({ navigation }: Props) {
             </Text>
             {text ? <Text style={styles.text}>{text}</Text> : null}
             {sub ? <Text style={styles.sub}>{sub}</Text> : null}
-            {__DEV__ && devText ? <Text style={styles.dev}>{devText}</Text> : null}
+            {TIMINGS && devText ? <Text style={styles.dev}>{devText}</Text> : null}
           </View>
 
           {/* 2. Middle: the picture for this state */}

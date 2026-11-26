@@ -8,3 +8,10 @@ export const SHOW_DEV_TOOLS = false;
 
 // Release builds (the real app) never show developer tools, even if the switch is true.
 export const DEV_TOOLS = __DEV__ && SHOW_DEV_TOOLS;
+
+// Step 11: the timing line on the Speak screen ("words ready … ms", "plan … ms", "total … s").
+// Debug builds always show it. TRUE = the release build shows it too, so we can MEASURE the
+// real speed (BO-7: ≤ 15 s). Set it to false before recording the demo videos (a clean screen).
+export const SHOW_TIMINGS = true;
+export const TIMINGS = __DEV__ || SHOW_TIMINGS;
+

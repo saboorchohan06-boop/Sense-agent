@@ -18,6 +18,9 @@ Options:
   --run      which test run, e.g. 2026-11-22T17-28-33   (default: the newest one)
   --selection  Svarah selection.csv (to group clips by speaker)
                (default D:\\dev\\speech_test\\svarah_pak\\selection.csv)
+  --files    compare these result files, even from different runs (Step 11: plain Parakeet
+             from 22 Nov vs "Parakeet v3 + silence cut"), e.g.
+             python tools\\asr_score.py --files D:\\dev\\speech_test\\files\\results\\asr_parakeet_*.json D:\\dev\\speech_test\\files\\results\\asr_parakeet-cut_*.json
 """
 import argparse
 import csv
@@ -78,9 +81,18 @@ def main():
     ap.add_argument("--results", default=r"D:\dev\speech_test\files\results")
     ap.add_argument("--run", default="")
     ap.add_argument("--selection", default=r"D:\dev\speech_test\svarah_pak\selection.csv")
+    ap.add_argument("--files", nargs="*", default=[])
     args = ap.parse_args()
 
-    run, files = find_run(args.results, args.run)
+    if args.files:
+        # PowerShell does not expand * for Python, so we do it here
+        files = sorted({f for pattern in args.files for f in (glob.glob(pattern) or [pattern])})
+        missing = [f for f in files if not os.path.exists(f)]
+        if missing:
+            sys.exit(f"File not found: {missing[0]}")
+        run = "chosen-files"  # used in the output file names
+    else:
+        run, files = find_run(args.results, args.run)
     norm = EnglishTextNormalizer()
     clip_speaker = speaker_blocks(args.selection)
 
@@ -178,10 +190,17 @@ def main():
             for j in range(i + 1, len(labels)):
                 a, b = labels[i], labels[j]
                 pairs = list(zip(boot[a][g], boot[b][g]))
-                a_better = sum(1 for x, y in pairs if x < y) / len(pairs)
-                better, worse, share = (a, b, a_better) if a_better >= 0.5 else (b, a, 1 - a_better)
-                print(f"  {g:6}: {better} beats {worse} in {100 * share:5.1f}% of re-draws")
-                wins.append({"group": g, "better": better, "worse": worse, "share": round(share, 4)})
+                # Fixed 26 Nov: a TIE (same WER in a re-draw) is nobody's win. Before, ties were
+                # counted as wins for the second model, which overstated its share when the two
+                # models often make the same mistakes (small sets, or the same model with/without silence cut).
+                a_wins = sum(1 for x, y in pairs if x < y) / len(pairs)
+                b_wins = sum(1 for x, y in pairs if y < x) / len(pairs)
+                ties = 1 - a_wins - b_wins
+                better, worse, share, other = (a, b, a_wins, b_wins) if a_wins >= b_wins else (b, a, b_wins, a_wins)
+                print(f"  {g:6}: {better} better in {100 * share:5.1f}% of re-draws, "
+                      f"{worse} better in {100 * other:5.1f}%, same in {100 * ties:5.1f}%")
+                wins.append({"group": g, "better": better, "worse": worse, "share": round(share, 4),
+                             "worse_share": round(other, 4), "ties": round(ties, 4)})
 
     print("\nPHONE COUNTER vs FAIR COUNTER (all clips):")
     for r in out_rows:
