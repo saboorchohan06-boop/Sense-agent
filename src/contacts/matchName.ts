@@ -179,6 +179,20 @@ export function matchContact(heardName: string, contacts: PhoneContact[]): Match
   return { kind: 'several', options: close.slice(0, 3).map((x) => x.c) };
 }
 
+// ---------- 4b. Step 10d: is this a SURE match, or only "sounds alike"? ----------
+// Phone test 26 Nov: "Muhammad Umar" matched "Muhammad Amir Bupc" (a different person: Umar and Amir
+// have the same sound key). The confirm question named him, but it is easy to miss.
+// Sure = every heard word is in the contact's name (or is the same family word: "Mama G" = "Mama. Ji").
+// Not sure → the question starts with "Did you mean …?" (Siri is criticised for sending to a
+// similar name without asking: Apple Community, "Hey Siri chooses wrong contact every time").
+export function isSureMatch(heardName: string, contact: PhoneContact): boolean {
+  const heard = nameTokens(heardName);
+  if (heard.length >= 2 && CALL_WORD.test(heard[0])) heard.shift();
+  const saved = nameTokens(contact.name);
+  if (!heard.length) return false; // e.g. the "Kalabu" rescue: nothing clear was heard
+  return heard.every((h) => saved.includes(h) || (FAMILY_OF.has(h) && saved.some((w) => FAMILY_OF.get(w) === FAMILY_OF.get(h))));
+}
+
 // ---------- 5. "Kalabu", "Kal Bilal Kan", "Karl Dr Rana": "call" + name heard as one strange word ----------
 // Used only when the planner said "unknown". Returns the contact it found (or none).
 export function callFromHeardText(text: string, contacts: PhoneContact[]): MatchResult {

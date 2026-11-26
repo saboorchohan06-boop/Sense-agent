@@ -1,7 +1,7 @@
 // __tests__/contactMatch.test.ts
 // Proof that SenseAgent finds the right contact even when the speech model spells the name wrong.
 // Run on the PC:  npx jest contactMatch
-import { callFromHeardText, matchContact, soundKey, type PhoneContact } from '../src/contacts/matchName';
+import { callFromHeardText, isSureMatch, matchContact, soundKey, type PhoneContact } from '../src/contacts/matchName';
 
 // A pretend phone book (made-up numbers)
 const book: PhoneContact[] = [
@@ -136,3 +136,23 @@ describe('phone test fixes (23 Nov)', () => {
     expect(r.kind === 'one' ? r.contact.name : r.kind).toBe('Muhammad Umar');
   });
 });
+
+describe('Step 10d: sure match or only "sounds alike" (phone test 26 Nov)', () => {
+  const amir: PhoneContact = { id: 'a', name: 'Muhammad Amir Bupc', number: '+920000000009' };
+  test('"Muhammad Umar" vs Muhammad Amir: same sound key, but NOT sure → "Did you mean …?"', () => {
+    expect(matchContact('Muhammad Umar', [amir]).kind).toBe('one'); // why the question is needed
+    expect(isSureMatch('Muhammad Umar', amir)).toBe(false);
+  });
+  test('every heard word in the name, or the same family word → sure', () => {
+    expect(isSureMatch('Mama G', { id: 'm', name: 'Mama. Ji', number: '1' })).toBe(true); // "G" = "ji" (a filler)
+    expect(isSureMatch('Salman Khalid', { id: 's', name: 'Salman Khalid', number: '1' })).toBe(true);
+    expect(isSureMatch('Umar', { id: 'u', name: 'Muhammad Umar', number: '1' })).toBe(true);
+    expect(isSureMatch('my mother', { id: 'x', name: 'Ammi ❤️', number: '1' })).toBe(true);
+    expect(isSureMatch('Kal Bilal', { id: 'b', name: 'Bilal Khan', number: '1' })).toBe(true); // "Kal" = call
+  });
+  test('misspelled but right, and the "Kalabu" rescue (nothing clear heard) → not sure, so it asks', () => {
+    expect(isSureMatch('Mamad Umar', { id: 'u', name: 'Muhammad Umar', number: '1' })).toBe(false);
+    expect(isSureMatch('', { id: 'a', name: 'Abbu Jan', number: '1' })).toBe(false);
+  });
+});
+

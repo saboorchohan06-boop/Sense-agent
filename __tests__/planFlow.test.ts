@@ -9,6 +9,7 @@ import {
   fillContact,
   looksLikeNewCommand,
   messageApp,
+  messageCommand,
   nameCase,
   nextRingDay,
   reminderFitsClock,
@@ -144,3 +145,30 @@ describe('Step 10c', () => {
     expect(reminderFitsClock('21:00', undefined, at)).toBe(true);
   });
 });
+
+describe('Step 10d: the app follows the words the user said (phone test 26 Nov)', () => {
+  test('"Send an Sms to Salman Khalid. I love him." → Qwen left out the app → SMS from the words', () => {
+    const p = cleanPlan({ intent: 'send_message', slots: { contact: 'Salman Khalid', message: 'I love him' } }, 'Send an Sms to Salman Khalid. I love him.');
+    expect(p.slots.app).toBe('sms');
+  });
+  test('WhatsApp named → WhatsApp, even if the planner said SMS', () => {
+    const p = cleanPlan({ intent: 'send_message', slots: { contact: 'Ali', app: 'sms', message: 'hi' } }, 'Send a WhatsApp to Ali saying hi');
+    expect(p.slots.app).toBe('whatsapp');
+  });
+  test('an app word INSIDE the message does not choose the app', () => {
+    const p = cleanPlan(
+      { intent: 'send_message', slots: { contact: 'Ali', message: 'check your WhatsApp' } },
+      'Send a message to Ali saying check your WhatsApp',
+    );
+    expect(p.slots.app).toBe(undefined);
+  });
+  test('"text" alone does not choose SMS (test-set labelling rule 6)', () => {
+    const p = cleanPlan({ intent: 'send_message', slots: { contact: 'Ali', message: 'hi' } }, 'Text Ali hi');
+    expect(p.slots.app).toBe(undefined);
+  });
+  test('a message plan as a plain command (used after a spoken correction)', () => {
+    expect(messageCommand({ intent: 'send_message', slots: { contact: 'Mama G', app: 'sms', message: 'x' } })).toBe('Send a message to Mama G by SMS');
+    expect(messageCommand({ intent: 'send_message', slots: { contact: 'Ali' } })).toBe('Send a message to Ali');
+  });
+});
+

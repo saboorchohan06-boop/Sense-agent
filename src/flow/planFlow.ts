@@ -84,7 +84,51 @@ export function cleanPlan(plan: Plan, heard: string): Plan {
     if (key === 'message' && isCommandEcho(v, heard)) continue;
     if (v) slots[key] = v;
   }
+  // Step 10d (phone test 26 Nov): "Send an SMS to Salman Khalid…" → Qwen left out app: "sms"
+  // (2 of 2 times), so WhatsApp was used. The words the user SAID decide the app: if the command
+  // (not the message itself) names SMS or WhatsApp, that app is used. Like the "today" rule above.
+  if (intent === 'send_message') {
+    const said = appMentioned(commandPart(heard, slots.message));
+    if (said) slots.app = said;
+  }
   return { intent, slots };
+}
+
+// Step 10d: a message plan written as a plain command, e.g. "Send a message to Mama G by SMS".
+// Used as "what was heard" after a spoken correction, so a follow-up answer is planned cleanly.
+export function messageCommand(plan: Plan): string {
+  const s = plan.slots;
+  const app = s.app === 'sms' ? ' by SMS' : s.app === 'whatsapp' ? ' on WhatsApp' : '';
+  return `Send a message${s.contact ? ` to ${s.contact}` : ''}${app}`;
+}
+
+// ---------- Step 10d: which messaging app did the user name? ----------
+// "sms" / "whatsapp" / "whats app" in the words; "not WhatsApp" means the other one.
+// ("Text Ali…" alone does NOT choose SMS: test-set labelling rule 6.)
+export function appMentioned(text: string, textMeansSms = false): 'whatsapp' | 'sms' | null {
+  const t = ` ${text.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const sms = textMeansSms ? /\b(sms|text message|text)\b/ : /\bsms\b/;
+  const wa = /\bwhats ?app\b/;
+  const notSms = textMeansSms ? /\bnot (an? )?(sms|text message|text)\b/ : /\bnot (an? )?sms\b/;
+  const notWa = /\bnot (on |by |in |a )?whats ?app\b/;
+  const smsChosen = sms.test(t.replace(notSms, ' ')); // named, and not in "not SMS"
+  const waChosen = wa.test(t.replace(notWa, ' '));
+  if (smsChosen && !waChosen) return 'sms';
+  if (waChosen && !smsChosen) return 'whatsapp';
+  if (!smsChosen && !waChosen) {
+    if (notWa.test(t)) return 'sms'; // "not on WhatsApp" → the other app
+    if (notSms.test(t)) return 'whatsapp';
+  }
+  return null; // none named, or both: keep what we have
+}
+
+// The words of the command WITHOUT the message ("Send an SMS to Ali: check your WhatsApp" → "Send an SMS to Ali:")
+function commandPart(heard: string, message?: string): string {
+  if (!message) return heard;
+  const i = heard.toLowerCase().indexOf(message.toLowerCase());
+  if (i >= 0) return `${heard.slice(0, i)} ${heard.slice(i + message.length)}`;
+  // The message isn't found word for word: only trust the app words if the message has none
+  return appMentioned(message) ? '' : heard;
 }
 
 // ---------- 2. What comes next ----------

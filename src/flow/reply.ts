@@ -11,7 +11,7 @@
 // Pure logic: no phone, no screen, so it is unit-tested on the PC (__tests__/reply.test.ts).
 import type { Plan } from '../llm/prompt';
 import { matchContact, type PhoneContact } from '../contacts/matchName';
-import { looksLikeNewCommand, speakTime } from './planFlow';
+import { appMentioned, looksLikeNewCommand, speakTime } from './planFlow';
 
 const plain = (s: string) =>
   s
@@ -35,8 +35,17 @@ const FILLER = new Set([
 ]);
 // The "no" words at the start of a correction: "No, no, say hello" → "say hello"
 const LEADING_NO = /^\s*((no|nope|nah|nahi|nahin|na|cancel|wrong|don'?t|do not)\b[\s,.!]*)+/i;
-// Step 10c: the answer only names a messaging app: "SMS", "on WhatsApp", "send it as a text message"
-const APP_SWITCH = /^(?:(?:no|send|it|use|on|by|as|via|in|an|a|the)\s+)*(sms|text message|text|whatsapp|whats app)(?:\s+(?:message|app|instead|please))*$/;
+// Step 10c/10d: the answer only names a messaging app: "SMS", "on WhatsApp", "through SMS",
+// "send it as a text message", "SMS, not WhatsApp", "not WhatsApp"
+const APP_ANSWER_WORDS = new Set(
+  'no not send it use on by as via in an a the through with using please instead message app rather than normal plain simple but and sms text whatsapp whats'.split(' '),
+);
+const isAppAnswer = (t: string) => !!t && t.split(' ').every((w) => APP_ANSWER_WORDS.has(w)) && appMentioned(t, true) !== null;
+
+// Step 10d: "change the message" / "change it" (Siri: "Change it"; Google: "Change message")
+const CHANGE_MESSAGE = /^(?:(?:i want to|please|can you)\s+)?(?:change|edit|correct|fix|redo)(?:\s+(?:the|my|this))?(?:\s+(?:message|text|words|it))?$|^(?:a\s+)?(?:new|different)\s+message$/;
+// "change the person" / "wrong person" / "different contact"
+const CHANGE_PERSON = /^(?:(?:change|wrong)(?:\s+(?:the|this))?|(?:a\s+)?(?:different|another|other))\s+(?:person|name|contact|recipient|number)$/;
 
 export type Reply =
   | { kind: 'yes' }
@@ -48,6 +57,11 @@ export function classifyReply(heard: string): Reply {
   const t = plain(heard);
   if (!t) return { kind: 'unclear' };
   const words = t.split(' ');
+
+  // "Wrong person" / "change the message" (checked first: "wrong" is also a no-word) (Step 10d)
+  if (CHANGE_MESSAGE.test(t) || CHANGE_PERSON.test(t)) return { kind: 'correction', text: heard.trim().replace(/[.!?]+$/, '') };
+  // "Not Mama Ji, Muhammad Umar": the wrong part first, then the right one
+  if (words[0] === 'not' && /[,;]|\bbut\b/i.test(heard)) return { kind: 'correction', text: heard.trim().replace(/[.!?]+$/, '') };
 
   // Starts with "no" (or "do not") → plain no, or a correction ("no, say hello")
   if (NO.has(words[0]) || t.startsWith('do not')) {
@@ -66,7 +80,7 @@ export function classifyReply(heard: string): Reply {
   if (words.some((w) => YES.has(w)) && words.every((w) => YES.has(w) || FILLER.has(w))) return { kind: 'yes' };
 
   // Only an app name ("SMS", "on WhatsApp"): a correction of the app (Step 10c)
-  if (APP_SWITCH.test(t)) return { kind: 'correction', text: heard.trim().replace(/[.!?]+$/, '') };
+  if (isAppAnswer(t)) return { kind: 'correction', text: heard.trim().replace(/[.!?]+$/, '') };
 
   // A whole new command ("Call Ali instead") is a correction; it will be confirmed again
   if (looksLikeNewCommand(heard)) return { kind: 'correction', text: heard.trim() };
@@ -100,18 +114,74 @@ const TIME_WORDS =
 
 const STRONG_COMMAND = new Set(['call', 'open', 'send', 'set', 'remind', 'navigate', 'what', 'whats']);
 
-export function applyCorrection(plan: Plan, correction: string): Fix {
+// ---------- Step 10d: what part of a MESSAGE does the user want to change? ----------
+// Phone test 26 Nov: "No, Muhammad Umar" (and "No, message Muhammad Umar, not Mama Ji") became the
+// MESSAGE, so it still went to Mama Ji. Google's conversation design: work out WHAT the user wants
+// to correct and don't start over. Order: app → "change the message / person" → "say …" →
+// a person ("to Ali", "Ali, not Mama Ji", or a name from the contacts) → otherwise the new message.
+// Returns null for a whole new command ("Call Ali instead") → it is planned again.
+const OTHER_COMMAND = new Set(['call', 'open', 'set', 'remind', 'navigate', 'what', 'whats']);
+
+// "Ali, not Mama Ji" / "not Mama Ji, Ali" / "send it to Ali" / "message Ali" / "Ali instead"
+function personFrom(text: string): { name: string; sure: boolean; afterVerb: string } {
+  let rest = text.replace(/\binstead(\s+of\b.*)?$/i, '').trim();
+  const parts = rest.split(/\s*(?:,|;|\bbut\b)\s*/i).filter(Boolean);
+  const said = parts.filter((p) => !/^not\b/i.test(p));
+  let sure = said.length < parts.length; // "not Mama Ji" was said → the person is being changed
+  rest = said.join(' ').trim();
+  let afterVerb = rest;
+  const to = rest.match(/^(?:(?:send|message|text|write)\s+)?(?:(?:it|this|that|the message|this message)\s+)?(?:to|for)\s+(.+)$/i);
+  if (to) {
+    rest = to[1];
+    sure = true;
+  } else {
+    const verb = rest.match(/^(?:message|text|send)\s+(.+)$/i);
+    if (verb) rest = afterVerb = verb[1];
+  }
+  return { name: rest.replace(/^my\s+/i, '').trim(), sure, afterVerb };
+}
+
+function messageFix(plan: Plan, text: string, isContact?: (name: string) => boolean): Fix | null {
+  const t = plain(text);
+  const withSlots = (changes: Record<string, string | undefined>): Fix => {
+    const slots: Record<string, string> = {};
+    for (const [k, v] of Object.entries({ ...plan.slots, ...changes })) if (v) slots[k] = v;
+    return { kind: 'plan', plan: { intent: 'send_message', slots } };
+  };
+  if (isAppAnswer(t)) return withSlots({ app: appMentioned(t, true) ?? undefined }); // "No, SMS"
+  if (CHANGE_MESSAGE.test(t)) return withSlots({ message: undefined }); // → "What should the message say?"
+  if (CHANGE_PERSON.test(t)) return withSlots({ contact: undefined }); // → "Who should I send the message to?"
+  const msg = text.match(/^(?:say|saying|write|tell (?:him|her|them)|it should say|the message is)\s+(.+)$/i);
+  if (msg) return withSlots({ message: msg[1].trim() }); // "No, say hello"
+  const person = personFrom(text);
+  if (person.sure && person.name) return withSlots({ contact: person.name }); // "to Ali", "Ali, not Mama Ji"
+  if (OTHER_COMMAND.has(t.split(' ')[0])) return null; // "Call Ali instead" → a new command
+  if (person.name && isContact?.(person.name)) return withSlots({ contact: person.name }); // "No, Muhammad Umar"
+  return withSlots({ message: person.afterVerb || text }); // "No, I will come at 5" → the new message
+}
+
+// isContact (Step 10d): "is this a name in the phone's contacts?" The screen passes it in, so this
+// stays pure and testable. Without it, bare words after "no" are a new message (as before).
+export function applyCorrection(plan: Plan, correction: string, isContact?: (name: string) => boolean): Fix {
   const text = correction.replace(/^[,.\s]+/, '').replace(/[.?!]+$/, '').trim();
   const t = plain(text);
   const s = plan.slots;
+  // Messages first (Step 10d): "No, Muhammad Umar" changed the MESSAGE to "Muhammad Umar" (phone test 26 Nov)
+  if (plan.intent === 'send_message') {
+    const fix = messageFix(plan, text, isContact);
+    if (fix) return fix;
+  }
   // "No, call Ali instead": a whole new command → plan it again (it will be confirmed again).
   // Only clear command words count: "take eye drops" or "call the doctor" can be a reminder's title.
   const first = t.split(' ')[0];
-  const appSwitch = APP_SWITCH.test(t); // "send it as SMS" changes the app, it is not a new command
+  const appSwitch = isAppAnswer(t); // "send it as SMS" changes the app, it is not a new command
   const newCommand = STRONG_COMMAND.has(first) && !(plan.intent === 'set_reminder' && first === 'call') && !appSwitch;
   if (newCommand) return { kind: 'replan', text };
   // An app name only matters for messages; for anything else the same question is asked again
   if (appSwitch && plan.intent !== 'send_message') return { kind: 'plan', plan };
+  // "Wrong person" at "Call Ali?" → "Who should I call?"; other "change" words → the same question again
+  if (plan.intent === 'call_contact' && CHANGE_PERSON.test(t)) return { kind: 'plan', plan: { intent: 'call_contact', slots: {} } };
+  if (CHANGE_PERSON.test(t) || CHANGE_MESSAGE.test(t)) return { kind: 'plan', plan };
 
   switch (plan.intent) {
     case 'call_contact':
@@ -121,20 +191,9 @@ export function applyCorrection(plan: Plan, correction: string): Fix {
         kind: 'plan',
         plan: { intent: 'call_contact', slots: { contact: text.replace(/^(to|call|my)\s+/i, '').replace(/\s+ko$/i, '').trim() } },
       };
-    case 'send_message': {
-      // Step 10c: "no, SMS" / "on WhatsApp" / "send it as a text" → only the app changes
-      const app = t.match(APP_SWITCH);
-      if (app) {
-        const chosen = /whats/.test(app[1]) ? 'whatsapp' : 'sms';
-        return { kind: 'plan', plan: { intent: 'send_message', slots: { ...s, app: chosen } } };
-      }
-      // "no, say hello" / "tell her I'm late" → new message; "no, to Ali" → new person
-      const msg = text.match(/^(?:say|saying|write|tell (?:him|her|them)|it should say|the message is|message)\s+(.+)$/i);
-      if (msg) return { kind: 'plan', plan: { intent: 'send_message', slots: { ...s, message: msg[1].trim() } } };
-      const to = text.match(/^to\s+(.+)$/i);
-      if (to) return { kind: 'plan', plan: { intent: 'send_message', slots: { ...s, contact: to[1].trim() } } };
-      return { kind: 'plan', plan: { intent: 'send_message', slots: { ...s, message: text } } };
-    }
+    case 'send_message':
+      // only reached for a new command ("Call Ali instead"): messageFix handled everything else
+      return { kind: 'replan', text };
     case 'set_alarm':
       // "no, 7 am" → Qwen turns the time words into 07:00 (as in the benchmark)
       return { kind: 'replan', text: `Set an alarm for ${text.replace(/^(at|for)\s+/i, '')}` };

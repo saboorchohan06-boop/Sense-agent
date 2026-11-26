@@ -57,6 +57,7 @@ import {
   fillContact,
   looksLikeNewCommand,
   messageApp,
+  messageCommand,
   nextRingDay,
   reminderFitsClock,
   repairCallWord,
@@ -64,7 +65,7 @@ import {
   spokenName,
 } from '../flow/planFlow';
 import { applyCorrection, classifyReply, pickOption } from '../flow/reply';
-import { callFromHeardText, matchContact, type MatchResult, type PhoneContact } from '../contacts/matchName';
+import { callFromHeardText, isSureMatch, matchContact, type MatchResult, type PhoneContact } from '../contacts/matchName';
 import { askContactsAccess, hasContactsAccess, readPhoneContacts } from '../contacts/phoneContacts';
 import { openDialer } from '../actions/dial';
 import { openDirections, openSmsDraft, openWhatsAppChat } from '../actions/doors';
@@ -598,7 +599,8 @@ export default function SpeakScreen({ navigation }: Props) {
       heard: name,
     };
     if (result.kind === 'one') {
-      confirmContact(result.contact);
+      // Only "sounds alike" (Umar → Amir, phone test 26 Nov)? Then the question says "Did you mean …?"
+      confirmContact(result.contact, isSureMatch(name, result.contact));
     } else if (result.kind === 'several') {
       waitingCallRef.current = { plan, name };
       setOptions(result.options);
@@ -608,32 +610,37 @@ export default function SpeakScreen({ navigation }: Props) {
     }
   };
 
-  // The person is known: ask about the call or the message (Step 10c)
-  const confirmContact = (contact: PhoneContact) => {
+  // The person is known: ask about the call or the message (Step 10c).
+  // sure = false (Step 10d): the name only SOUNDS like what was heard → "Did you mean …?" first.
+  // A name the user picked from "Which one?" is sure.
+  const confirmContact = (contact: PhoneContact, sure = true) => {
     const plan = contactPlanRef.current;
-    if (plan?.intent === 'send_message') confirmMessage(plan, contact);
-    else confirmCall(contact);
+    if (plan?.intent === 'send_message') confirmMessage(plan, contact, sure);
+    else confirmCall(contact, sure);
   };
 
-  const confirmMessage = (plan: Plan, contact: PhoneContact) => {
+  const confirmMessage = (plan: Plan, contact: PhoneContact, sure: boolean) => {
     stopSaying(); // barge-in
     busyRef.current = false;
     confirmShownAtRef.current = Date.now();
+    const who = spokenName(contact.name);
     setConfirmInfo({
       // "Send a WhatsApp message to Mama Ji: “I will be late”?" (read back word for word, like Siri / Google)
-      question: confirmQuestion(plan, spokenName(contact.name)),
+      // not sure: "Did you mean Muhammad Amir? Send a WhatsApp message to this person: “…”?"
+      question: sure ? confirmQuestion(plan, who) : `Did you mean ${who}? ${confirmQuestion(plan, 'this person')}`,
       detail: showNumber(contact.number),
       action: { type: 'message', app: messageApp(plan), name: contact.name, number: contact.number, text: plan.slots.message },
     });
     setPhase('confirm');
   };
 
-  const confirmCall = (contact: PhoneContact) => {
+  const confirmCall = (contact: PhoneContact, sure = true) => {
     stopSaying(); // a tap on a "Which one?" name stops the voice (barge-in)
     busyRef.current = false;
     confirmShownAtRef.current = Date.now();
+    const who = spokenName(contact.name);
     setConfirmInfo({
-      question: `Call ${spokenName(contact.name)}?`,
+      question: sure ? `Call ${who}?` : `Did you mean ${who}? Call this person?`,
       detail: showNumber(contact.number), // the number helps the user check it is the right person
       action: { type: 'dial', name: contact.name, number: contact.number },
     });
@@ -669,17 +676,29 @@ export default function SpeakScreen({ navigation }: Props) {
 
   // ----- 8b. Talk back: the answer to "…? Say yes or no." -----
   const answerConfirm = async (run: number, words: string) => {
-    const reply = classifyReply(words);
+    const base = confirmPlanRef.current;
+    // Step 10d: the phone's contacts help to understand the answer ("No, Muhammad Umar" = a person,
+    // not a new message). Read only if allowed already (never ask for contacts because of an answer).
+    const aboutPerson = base?.plan.intent === 'send_message' || base?.plan.intent === 'call_contact';
+    let contacts: PhoneContact[] = [];
+    if (aboutPerson && (await hasContactsAccess())) contacts = await readPhoneContacts().catch(() => []);
+    if (!isCurrent(run)) return;
+    const isContact = (n: string) => contacts.length > 0 && matchContact(n, contacts).kind !== 'none';
+    let reply = classifyReply(words);
+    // Only a name ("Muhammad Umar") at "Send … to Mama Ji?" / "Call Mama Ji?" = a different person
+    if (reply.kind === 'unclear' && aboutPerson && isContact(words)) reply = { kind: 'correction', text: words.trim().replace(/[.!?]+$/, '') };
     if (reply.kind === 'yes') {
       await sayYes(); // only a CLEAR yes acts (classifyReply never turns noise into yes)
     } else if (reply.kind === 'no') {
       setPhase('cancelled');
     } else if (reply.kind === 'correction') {
-      // "No, say hello" / "No, 7 AM" / "No, Umar Hayat" → change the plan and ask again
-      const base = confirmPlanRef.current;
-      const fix = base ? applyCorrection(base.plan, reply.text) : { kind: 'replan' as const, text: reply.text };
+      // "No, say hello" / "No, 7 AM" / "No, Umar Hayat" / "No, SMS" → change the plan and ask again
+      const fix = base ? applyCorrection(base.plan, reply.text, isContact) : { kind: 'replan' as const, text: reply.text };
       if (fix.kind === 'plan') {
-        const heard = `${base?.heard ?? ''} ${reply.text}`.trim();
+        // A message gets a clean command as "heard" ("Send a message to Mama G by SMS"): if the app
+        // now asks "What should the message say?", the answer is planned with it (not with "no, change it")
+        const heard =
+          fix.plan.intent === 'send_message' ? messageCommand(fix.plan) : `${base?.heard ?? ''} ${reply.text}`.trim();
         await handlePlan(run, cleanPlan(fix.plan, heard), heard);
       } else {
         await planWords(run, fix.text);

@@ -97,3 +97,46 @@ describe('Step 10c: changing the messaging app by voice', () => {
     expect(applyCorrection(call, 'WhatsApp')).toEqual({ kind: 'plan', plan: call });
   });
 });
+
+describe('Step 10d: changing the PERSON, the MESSAGE or the APP of a message (phone test 26 Nov)', () => {
+  const plan = { intent: 'send_message' as const, slots: { contact: 'Mama G', message: 'I will be late' } };
+  const inContacts = (n: string) => /umar|salman/i.test(n); // pretend phone book
+  const fixed = (said: string, isContact?: (n: string) => boolean) => {
+    const r = classifyReply(said);
+    return r.kind === 'correction' ? applyCorrection(plan, r.text, isContact) : r;
+  };
+  test('"No, Muhammad Umar" → a new PERSON (it was the new message before)', () => {
+    expect(fixed('No, Muhammad Umar.', inContacts)).toEqual({ kind: 'plan', plan: { intent: 'send_message', slots: { contact: 'Muhammad Umar', message: 'I will be late' } } });
+  });
+  test('"No, message Muhammad Umar, not Mama Ji" / "send it to …" → a new person, even without the contacts', () => {
+    const toUmar = { kind: 'plan', plan: { intent: 'send_message', slots: { contact: 'Muhammad Umar', message: 'I will be late' } } };
+    expect(fixed('No, message Muhammad Umar, not Mama Ji.')).toEqual(toUmar);
+    expect(fixed('No, send it to Muhammad Umar.')).toEqual(toUmar);
+    expect(fixed('Not Mama Ji, Muhammad Umar.')).toEqual(toUmar);
+  });
+  test('just the name, without "no", is also a new person (the screen checks the contacts)', () => {
+    expect(classifyReply('Muhammad Umar').kind).toBe('unclear'); // the Speak screen then sees it is a contact
+  });
+  test('"No, I will come at 5" (not a contact) → the new MESSAGE, as before', () => {
+    expect(fixed('No, I will come at 5.', inContacts)).toEqual({ kind: 'plan', plan: { intent: 'send_message', slots: { contact: 'Mama G', message: 'I will come at 5' } } });
+  });
+  test('"Change the message" / "change it" → asks for the new message (Siri, Google)', () => {
+    const noMessage = { kind: 'plan', plan: { intent: 'send_message', slots: { contact: 'Mama G' } } };
+    expect(fixed('Change the message.')).toEqual(noMessage);
+    expect(fixed('No, change it.')).toEqual(noMessage);
+  });
+  test('"Wrong person" → asks who', () => {
+    expect(fixed('Wrong person.')).toEqual({ kind: 'plan', plan: { intent: 'send_message', slots: { message: 'I will be late' } } });
+    expect(applyCorrection({ intent: 'call_contact', slots: { contact: 'Omar' } }, 'wrong person')).toEqual({ kind: 'plan', plan: { intent: 'call_contact', slots: {} } });
+  });
+  test('the app, said in more ways: "through SMS", "SMS, not WhatsApp", "not WhatsApp"', () => {
+    const sms = { kind: 'plan', plan: { intent: 'send_message', slots: { ...plan.slots, app: 'sms' } } };
+    expect(fixed('No, through SMS.')).toEqual(sms);
+    expect(fixed('SMS, not WhatsApp.')).toEqual(sms);
+    expect(fixed('No, not WhatsApp.')).toEqual(sms);
+  });
+  test('"Call Ali instead" is a whole new command → planned again', () => {
+    expect(fixed('No, call Ali instead.')).toEqual({ kind: 'replan', text: 'call Ali instead' });
+  });
+});
+
