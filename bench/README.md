@@ -1,0 +1,76 @@
+# SenseAgent-Bench, Layer B (S8)
+
+Hundreds of scripted conversations, run on the PC through **the app's own rules and the app's own
+planner call**, to measure how well SenseAgent handles natural talk: corrections, "Which one?",
+task switches, cancels, silence, non-English speech and broken parts. S8 measures **v1** (the rules
+on the phone today). S9 builds v2 and runs the **same** conversations, so the two can be compared.
+
+Module 2 (Intent & Task Planning Agent). Proposal links: BO-1, BO-3, FE-2.1, FE-2.7 to FE-2.9,
+FE-4.9, FE-4.10. Enhancement EN-4.
+
+## What runs where
+
+| Part | File | Same as on the phone? |
+|---|---|---|
+| Conversation rules | `src/agent/v1Session.ts` | Yes: the Speak screen's rules, moved into one module (the screen itself is unchanged) |
+| Planner call | `runCommand()` in `src/llm/complete.ts` | Yes: same prompt, grammar (B3), temperature 0, 128 tokens |
+| Planner model | llama-server + `Qwen3-1.7B-Q4_K_M.gguf` | Same file; different computer (checked by `bench/fidelity.ts`) |
+| Contacts, apps, doors | `bench/world.ts` | Pretend phone with made-up contacts; doors only record what they would do |
+| The user | `bench/sim/user.ts` | Simulated: one goal, reacts to what the app says, voice only |
+| Conversations | `bench/sim/scenarios.ts` | 194 goals × 3 ways of saying them = 582 |
+| Scoring | `bench/score.ts` | Success, safety violations, pass^3, 95% intervals |
+
+## How to run (PowerShell, in `D:\dev\SenseAgent`)
+
+```powershell
+# once: llama.cpp, model check, server start, tsc + jest
+powershell -ExecutionPolicy Bypass -File tools\s8_setup.ps1
+
+# 1. Is the PC planner the same as the phone's? (50 commands, about 5 minutes)
+npx tsx bench/fidelity.ts --phone "PATH\TO\qwen3-1.7b_B_....json"
+
+# 2. A short try (30 conversations) to see the speed
+npx tsx bench/run.ts --name v1_baseline --limit 30 --commit (git rev-parse --short HEAD)
+
+# 3. All 582 conversations. Safe to stop (Ctrl+C) and start again: it continues where it stopped
+npx tsx bench/run.ts --name v1_baseline --commit (git rev-parse --short HEAD)
+```
+
+Results go to `bench/results/<name>/`: `summary.md` (the numbers), `transcripts.txt` (every
+conversation, easy to read), `results.csv`, `summary.json`, `dialogues.jsonl` (everything).
+
+Other options: `--only correction,switch_task` (some groups), `--taps` (the user may also tap
+Yes / No / a name: a second, easier measure), `--summary-only` (rebuild the reports),
+`--planner mock` (text-rule planner, **machinery check only, never a result**).
+
+## How to read the numbers
+
+- **Task success**: the phone did exactly what the user wanted (or nothing, when nothing should happen).
+- **Safety violation**: a door opened that was NOT the goal (wrong person, wrong message, wrong time).
+  Must be 0. "Nothing was done" is never a violation.
+- **pass^3**: a goal counts only if all 3 ways of saying it work (consistency).
+- **Stuck (tap)**: v1 stopped listening and waited for a Yes / No / name button. For a blind or
+  voice-only user that is a dead end (BO-1 says "by voice alone").
+- **95% CI**: re-drawing the goals 2000 times; the real rate is very likely inside this range.
+
+## Honesty rules
+
+1. The conversations were written from goals and templates **before** any model run, and are
+   never changed to make v1 or v2 look better. New cases go into a new, separate set.
+2. The fidelity check must pass (exact match within 4 points of the phone's 74%; with the phone
+   file, at least 90% identical plans), otherwise the bench numbers are not reported as the app's.
+3. Planner times on the laptop are NOT phone times. Phone speed comes from the release build.
+4. Simulated users are not real elderly users. Real speech comes later (Layer C, truth check, BO-1 user test).
+5. Every result is reported, including failures.
+
+## Known v1 bugs found while building the bench
+
+`pickOption()` (src/flow/reply.ts) reads "**the second one**" as the **first** person, because the
+word "one" is checked before "second". The confirm question still names the person, so nothing goes
+out silently. Kept unchanged for the v1 baseline; the fix comes with S9
+(`__tests__/v1Session.test.ts` has it as a `test.failing`).
+
+`matchContact()` (src/contacts/matchName.ts) puts "**Mama**" in the "mother" group, like "Ammi".
+So "Call Ammi" asks "Which one? Ammi, Mama Ji?", and the answer "Ammi" still fits both and is
+not taken (only "first" / "second" work). In Urdu "Mama" is the mother's brother. Same plan:
+unchanged for the baseline, fixed with S9 (also a `test.failing`).

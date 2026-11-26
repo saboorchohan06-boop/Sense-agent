@@ -1,0 +1,1180 @@
+{
+  "info": {
+    "model": "D:\\dev\\models\\Qwen3-1.7B-Q4_K_M.gguf",
+    "nCtx": 1024,
+    "build": "b12780-09c141064"
+  },
+  "rows": [
+    {
+      "id": "T01",
+      "text": "Call my son.",
+      "category": "clean",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"son\"}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "son"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2495,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "son"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T02",
+      "text": "Call Dr. Rana.",
+      "category": "clean",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Dr. Rana\"}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2880,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T03",
+      "text": "Can you phone my daughter for me?",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"daughter\"}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "daughter"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2393,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "daughter"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T04",
+      "text": "I want to talk to Fatima, give her a call.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Fatima\"}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Fatima"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2648,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Fatima"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T05",
+      "text": "Ring my wife.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 1757,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T06",
+      "text": "Okay, Karl Dr. Rana.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 1832,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T07",
+      "text": "Okay, called Dr. Rana.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {\"contact\": \"Dr. Rana\"}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2808,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "Dr. Rana"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T08",
+      "text": "Call.",
+      "category": "missing_slot",
+      "raw": "{\"intent\": \"call_contact\", \"slots\": {}}",
+      "plan": {
+        "intent": "call_contact",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1838,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T09",
+      "text": "Send a WhatsApp message to Ali saying, \"I will be 10 minutes late.\"",
+      "category": "clean",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"app\": \"whatsapp\", \"message\": \"I will be 10 minutes late\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be 10 minutes late"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4869,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be 10 minutes late"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T10",
+      "text": "Send a WhatsApp message to Ali saying I will be timing it's let's.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"app\": \"whatsapp\", \"message\": \"I will be timing it's let's\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be timing it's let's"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4622,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I will be timing it's let's"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T11",
+      "text": "Text my son that I have reached home.",
+      "category": "clean",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"son\", \"message\": \"I have reached home\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "son",
+          "message": "I have reached home"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 3427,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "son",
+          "message": "I have reached home"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T12",
+      "text": "Send an SMS to Bilal, please bring bread.",
+      "category": "clean",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Bilal\", \"app\": \"sms\", \"message\": \"please bring bread\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Bilal",
+          "app": "sms",
+          "message": "please bring bread"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4203,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Bilal",
+          "app": "sms",
+          "message": "please bring bread"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T13",
+      "text": "Tell Ayesha on WhatsApp that I am feeling better.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ayesha\", \"app\": \"whatsapp\", \"message\": \"I am feeling better\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ayesha",
+          "app": "whatsapp",
+          "message": "I am feeling better"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4458,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ayesha",
+          "app": "whatsapp",
+          "message": "I am feeling better"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T14",
+      "text": "Message Dr. Rana that I will come tomorrow.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"Message Dr. Rana\", \"time\": \"tomorrow\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "Message Dr. Rana",
+          "time": "tomorrow",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 4418,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "Message Dr. Rana",
+          "time": "tomorrow",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T15",
+      "text": "WhatsApp my daughter, call me when you are free.",
+      "category": "tricky",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"daughter\", \"app\": \"whatsapp\", \"message\": \"WhatsApp\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "daughter",
+          "app": "whatsapp",
+          "message": "WhatsApp"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 4082,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "daughter",
+          "app": "whatsapp",
+          "message": "WhatsApp"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T16",
+      "text": "Send a message to Ahmed.",
+      "category": "missing_slot",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ahmed\", \"message\": \"\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ahmed",
+          "message": ""
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 3100,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ahmed",
+          "message": ""
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T17",
+      "text": "Send a whats up message to Ali saying I am outside.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"send_message\", \"slots\": {\"contact\": \"Ali\", \"app\": \"whatsapp\", \"message\": \"I am outside\"}}",
+      "plan": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I am outside"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4142,
+      "phone": {
+        "intent": "send_message",
+        "slots": {
+          "contact": "Ali",
+          "app": "whatsapp",
+          "message": "I am outside"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T18",
+      "text": "Set a reminder for my medicine at 9 p.m.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"my medicine\", \"time\": \"21:00\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "my medicine",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 4517,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "my medicine",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T19",
+      "text": "Okay, set a reminder for my addition at 9 p.m.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"addition\", \"time\": \"21:00\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "addition",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 4565,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "addition",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T20",
+      "text": "Remind me to take my blood pressure tablet at 8 in the morning.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"take my blood pressure tablet\", \"time\": \"08:00\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "take my blood pressure tablet",
+          "time": "08:00",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 6222,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "take my blood pressure tablet",
+          "time": "08:00",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T21",
+      "text": "Remind me tomorrow at 10 a.m. about my doctor's appointment.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"my doctor's appointment\", \"time\": \"10:00\", \"date\": \"tomorrow\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "my doctor's appointment",
+          "time": "10:00",
+          "date": "tomorrow"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 4866,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "my doctor's appointment",
+          "time": "10:00",
+          "date": "tomorrow"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T22",
+      "text": "Set a reminder to call Ahmed at 5 p.m.",
+      "category": "tricky",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"call Ahmed\", \"time\": \"17:00\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "call Ahmed",
+          "time": "17:00"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 3793,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "Ahmed",
+          "time": "17:00"
+        }
+      },
+      "samePhone": false
+    },
+    {
+      "id": "T23",
+      "text": "Don't let me forget my eye drops at half past seven in the evening.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"eye drops\", \"time\": \"21:00\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "eye drops",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 4561,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "eye drops",
+          "time": "21:00",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T24",
+      "text": "Remind me to drink water.",
+      "category": "missing_slot",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"drink water\", \"date\": \"today\", \"time\": \"now\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "drink water",
+          "date": "today",
+          "time": "now"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 3809,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "drink water",
+          "time": "today",
+          "date": "today"
+        }
+      },
+      "samePhone": false
+    },
+    {
+      "id": "T25",
+      "text": "Set a reminder for my insulin at 7:30 a.m.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"insulin\", \"time\": \"07:30\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "insulin",
+          "time": "07:30",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": false,
+      "ms": 4526,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "insulin",
+          "time": "07:30",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T26",
+      "text": "Set an alarm for 6 a.m.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_alarm\", \"slots\": {\"time\": \"06:00\"}}",
+      "plan": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2907,
+      "phone": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T27",
+      "text": "Wake me up at 5:30 in the morning.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"set_alarm\", \"slots\": {\"time\": \"05:30\"}}",
+      "plan": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "05:30"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2933,
+      "phone": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "05:30"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T28",
+      "text": "Set an alarm for 7 in the morning.",
+      "category": "clean",
+      "raw": "{\"intent\": \"set_alarm\", \"slots\": {\"time\": \"07:00\"}}",
+      "plan": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "07:00"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2854,
+      "phone": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "07:00"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T29",
+      "text": "Set a lamp for 6 a.m.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"set_alarm\", \"slots\": {\"time\": \"06:00\"}}",
+      "plan": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2786,
+      "phone": {
+        "intent": "set_alarm",
+        "slots": {
+          "time": "06:00"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T30",
+      "text": "I need to get up at 4:45 a.m. for prayer.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"set_reminder\", \"slots\": {\"title\": \"prayer\", \"time\": \"04:45\", \"date\": \"today\"}}",
+      "plan": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "prayer",
+          "time": "04:45",
+          "date": "today"
+        }
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 4857,
+      "phone": {
+        "intent": "set_reminder",
+        "slots": {
+          "title": "prayer",
+          "time": "04:45",
+          "date": "today"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T31",
+      "text": "Take me to the hospital.",
+      "category": "clean",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"hospital\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "hospital"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2384,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "hospital"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T32",
+      "text": "Navigate to Faisal Mosque.",
+      "category": "clean",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"Faisal Mosque\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Faisal Mosque"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2758,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Faisal Mosque"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T33",
+      "text": "How do I get to the nearest pharmacy?",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"nearest pharmacy\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "nearest pharmacy"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2486,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "nearest pharmacy"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T34",
+      "text": "Show me the way to my daughter's house.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"my daughter's house\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "my daughter's house"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 3017,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "my daughter's house"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T35",
+      "text": "Navigate to Sentoris Mall.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"Sentoris Mall\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Sentoris Mall"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2727,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "Sentoris Mall"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T36",
+      "text": "Open WhatsApp.",
+      "category": "clean",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"whatsapp\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2321,
+      "phone": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T37",
+      "text": "Open the camera.",
+      "category": "clean",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"camera\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "camera"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2211,
+      "phone": {
+        "intent": "open_app",
+        "slots": {
+          "app": "camera"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T38",
+      "text": "Can you open YouTube for me?",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"youtube\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "youtube"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2242,
+      "phone": {
+        "intent": "open_app",
+        "slots": {
+          "app": "youtube"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T39",
+      "text": "Open my contacts.",
+      "category": "clean",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"contacts\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "contacts"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2245,
+      "phone": {
+        "intent": "call_contact",
+        "slots": {
+          "contact": "my contacts"
+        }
+      },
+      "samePhone": false
+    },
+    {
+      "id": "T40",
+      "text": "Open what's app.",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"whatsapp\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 2365,
+      "phone": {
+        "intent": "open_app",
+        "slots": {
+          "app": "whatsapp"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T41",
+      "text": "What is the time?",
+      "category": "clean",
+      "raw": "{\"intent\": \"get_time\", \"slots\": {}}",
+      "plan": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1841,
+      "phone": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T42",
+      "text": "What time is it now?",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"get_time\", \"slots\": {}}",
+      "plan": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1856,
+      "phone": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T43",
+      "text": "Tell me the time, please.",
+      "category": "paraphrase",
+      "raw": "{\"intent\": \"get_time\", \"slots\": {}}",
+      "plan": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1818,
+      "phone": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T44",
+      "text": "Okay, what is the time?",
+      "category": "asr_noise",
+      "raw": "{\"intent\": \"get_time\", \"slots\": {}}",
+      "plan": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1818,
+      "phone": {
+        "intent": "get_time",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T45",
+      "text": "What's the weather like today?",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1736,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T46",
+      "text": "Turn on the flashlight.",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"open_app\", \"slots\": {\"app\": \"flashlight\"}}",
+      "plan": {
+        "intent": "open_app",
+        "slots": {
+          "app": "flashlight"
+        }
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 2406,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": false
+    },
+    {
+      "id": "T47",
+      "text": "Play some old songs.",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1733,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T48",
+      "text": "Hmm, okay, yes.",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1780,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T49",
+      "text": "Book a cab to the airport.",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"navigate_to\", \"slots\": {\"destination\": \"airport\"}}",
+      "plan": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "airport"
+        }
+      },
+      "valid": true,
+      "intent": false,
+      "exact": false,
+      "ms": 2248,
+      "phone": {
+        "intent": "navigate_to",
+        "slots": {
+          "destination": "airport"
+        }
+      },
+      "samePhone": true
+    },
+    {
+      "id": "T50",
+      "text": "Who won the cricket match yesterday?",
+      "category": "out_of_scope",
+      "raw": "{\"intent\": \"unknown\", \"slots\": {}}",
+      "plan": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "valid": true,
+      "intent": true,
+      "exact": true,
+      "ms": 1691,
+      "phone": {
+        "intent": "unknown",
+        "slots": {}
+      },
+      "samePhone": true
+    }
+  ],
+  "agree": 0.92
+}
