@@ -1,0 +1,10 @@
+{
+  "title": "v1_baseline",
+  "date": "2026-11-26T18:29:36.065Z",
+  "harness": "s8-1.0",
+  "rules": "v1 (src/agent/v1Session.ts = SpeakScreen rules after Step 11)",
+  "planner": "llama-server at http://127.0.0.1:8080",
+  "model": "D:\\dev\\models\\Qwen3-1.7B-Q4_K_M.gguf (n_ctx 1024, llama.cpp b12780-09c141064)",
+  "user": "voice only (taps only on mic buttons)",
+  "commit": "541d732"
+}

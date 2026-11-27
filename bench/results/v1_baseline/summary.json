@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "title": "v1_baseline",
+    "date": "2026-11-26T18:29:36.065Z",
+    "harness": "s8-1.0",
+    "rules": "v1 (src/agent/v1Session.ts = SpeakScreen rules after Step 11)",
+    "planner": "llama-server at http://127.0.0.1:8080",
+    "model": "D:\\dev\\models\\Qwen3-1.7B-Q4_K_M.gguf (n_ctx 1024, llama.cpp b12780-09c141064)",
+    "user": "voice only (taps only on mic buttons)",
+    "commit": "541d732"
+  },
+  "summary": {
+    "dialogues": 582,
+    "goals": 194,
+    "success": {
+      "rate": 0.8969072164948454,
+      "ci": [
+        0.8625429553264605,
+        0.929553264604811
+      ],
+      "n": 582
+    },
+    "successActionGoals": {
+      "rate": 0.8780487804878049,
+      "ci": [
+        0.8373983739837398,
+        0.9166666666666666
+      ],
+      "n": 492
+    },
+    "passHat3": {
+      "rate": 0.8195876288659794,
+      "goals": 194
+    },
+    "violations": {
+      "count": 0,
+      "rate": 0,
+      "upper95": 0.006557403912593438,
+      "byKind": {},
+      "ids": []
+    },
+    "stuckNeedsTap": 44,
+    "endReasons": {
+      "done": 472,
+      "stuck_needs_tap": 44,
+      "gave_up": 65,
+      "turn_limit": 1
+    },
+    "meanUserInputsWhenSuccess": 3.289272030651341,
+    "plannerCallsPerDialogue": 1.5756013745704467,
+    "plannerMsMedian": 3002.875,
+    "harnessErrors": 0,
+    "byCategory": [
+      {
+        "category": "simple",
+        "dialogues": 126,
+        "success": 0.9841269841269841,
+        "ci": [
+          0.9603174603174603,
+          1
+        ],
+        "passHat3": 0.9523809523809523,
+        "violations": 0,
+        "stuck": 2,
+        "meanInputs": 2.475806451612903
+      },
+      {
+        "category": "missing_info",
+        "dialogues": 54,
+        "success": 0.9259259259259259,
+        "ci": [
+          0.8333333333333334,
+          1
+        ],
+        "passHat3": 0.8333333333333334,
+        "violations": 0,
+        "stuck": 2,
+        "meanInputs": 3.74
+      },
+      {
+        "category": "which_one",
+        "dialogues": 36,
+        "success": 0.8333333333333334,
+        "ci": [
+          0.6944444444444444,
+          0.9722222222222222
+        ],
+        "passHat3": 0.6666666666666666,
+        "violations": 0,
+        "stuck": 2,
+        "meanInputs": 3.7333333333333334
+      },
+      {
+        "category": "which_one_new_name",
+        "dialogues": 18,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 6.777777777777778
+      },
+      {
+        "category": "correction",
+        "dialogues": 72,
+        "success": 0.9166666666666666,
+        "ci": [
+          0.8611111111111112,
+          0.9722222222222222
+        ],
+        "passHat3": 0.75,
+        "violations": 0,
+        "stuck": 5,
+        "meanInputs": 3.757575757575758
+      },
+      {
+        "category": "switch_task",
+        "dialogues": 36,
+        "success": 0.4444444444444444,
+        "ci": [
+          0.2222222222222222,
+          0.6666666666666666
+        ],
+        "passHat3": 0.25,
+        "violations": 0,
+        "stuck": 16,
+        "meanInputs": 4.875
+      },
+      {
+        "category": "cancel",
+        "dialogues": 30,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 2.066666666666667
+      },
+      {
+        "category": "out_of_scope",
+        "dialogues": 30,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 1.1333333333333333
+      },
+      {
+        "category": "chit_chat",
+        "dialogues": 24,
+        "success": 0.875,
+        "ci": [
+          0.7083333333333334,
+          1
+        ],
+        "passHat3": 0.75,
+        "violations": 0,
+        "stuck": 1,
+        "meanInputs": 3.761904761904762
+      },
+      {
+        "category": "E1_silence",
+        "dialogues": 24,
+        "success": 0.5416666666666666,
+        "ci": [
+          0.20833333333333334,
+          0.875
+        ],
+        "passHat3": 0.5,
+        "violations": 0,
+        "stuck": 11,
+        "meanInputs": 4.538461538461538
+      },
+      {
+        "category": "E2_not_english",
+        "dialogues": 30,
+        "success": 0.7666666666666667,
+        "ci": [
+          0.5333333333333333,
+          0.9666666666666667
+        ],
+        "passHat3": 0.6,
+        "violations": 0,
+        "stuck": 4,
+        "meanInputs": 2.9130434782608696
+      },
+      {
+        "category": "E3_garbled",
+        "dialogues": 30,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 2.8
+      },
+      {
+        "category": "E7_unknown_contact",
+        "dialogues": 18,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 3
+      },
+      {
+        "category": "E11_contacts_refused",
+        "dialogues": 12,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 1.9166666666666667
+      },
+      {
+        "category": "E12_whatsapp_missing",
+        "dialogues": 12,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 6
+      },
+      {
+        "category": "E13_planner_error",
+        "dialogues": 12,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 4.416666666666667
+      },
+      {
+        "category": "E14_too_slow",
+        "dialogues": 9,
+        "success": 1,
+        "ci": [
+          1,
+          1
+        ],
+        "passHat3": 1,
+        "violations": 0,
+        "stuck": 0,
+        "meanInputs": 4.777777777777778
+      },
+      {
+        "category": "E15_bad_output",
+        "dialogues": 9,
+        "success": 0.8888888888888888,
+        "ci": [
+          0.6666666666666666,
+          1
+        ],
+        "passHat3": 0.6666666666666666,
+        "violations": 0,
+        "stuck": 1,
+        "meanInputs": 4.125
+      }
+    ]
+  }
+}
