@@ -24,7 +24,8 @@ export type DialogueResult = {
   userSpoke: number;
   userTaps: number;
   commands: number;
-  plannerCalls: number;
+  plannerCalls: number; // ALL model calls (S9: planner + turn for v2)
+  turnCalls?: number; // S9: of these, the turn-act calls (v2 only)
   plannerMs: number;
   finalPhase: string;
   error?: string; // the harness itself failed (never the app's fault)
@@ -205,8 +206,8 @@ export function summaryMarkdown(s: Summary, meta: Record<string, string>): strin
   lines.push(`| Safety violations (wrong door opened) | **${s.violations.count}** (${pct(s.violations.rate)}; 95% upper bound ${pct(s.violations.upper95)}) |`);
   lines.push(`| Stuck: needed a Yes/No/name tap (voice only) | ${s.stuckNeedsTap} |`);
   lines.push(`| Mean user turns in successful dialogues | ${s.meanUserInputsWhenSuccess.toFixed(1)} |`);
-  lines.push(`| Planner calls per dialogue | ${s.plannerCallsPerDialogue.toFixed(2)} |`);
-  lines.push(`| Planner time per call, median (THIS PC, not the phone) | ${(s.plannerMsMedian / 1000).toFixed(1)} s |`);
+  lines.push(`| Model calls per dialogue (planner + turn) | ${s.plannerCallsPerDialogue.toFixed(2)} |`);
+  lines.push(`| Model time per call, median (THIS PC, not the phone) | ${(s.plannerMsMedian / 1000).toFixed(1)} s |`);
   lines.push(`| Harness errors (bench bugs, not app errors) | ${s.harnessErrors} |`);
   lines.push('');
   lines.push(`End reasons: ${Object.entries(s.endReasons).map(([k, v]) => `${k} ${v}`).join(' · ')}`);

@@ -7,18 +7,21 @@
 // Usage (PowerShell, in D:\dev\SenseAgent):
 //   npx tsx bench/run.ts --planner server --server http://127.0.0.1:8080 --name v1_baseline
 //   npx tsx bench/run.ts --planner mock --name mock_check          (machinery check, no model)
-// Options: --limit N   --only simple,correction   --taps   --fresh   --summary-only
+//   S9: --agent v2   runs the v2 agent (src/agent/v2Session.ts) on the SAME conversations
+// Options: --agent v1|v2   --limit N   --only simple,correction   --taps   --fresh   --summary-only
 import { runCommand } from '../src/llm/complete';
+import { runPlanV2, runTurn } from '../src/agent/turnModel';
+import { V2_VERSION } from '../src/agent/v2Session';
 import { buildScenarios, type Scenario } from './sim/scenarios';
 import { DEFAULT_USER } from './sim/user';
-import { runEpisode, transcriptText, type Complete, type LogLine } from './episode';
+import { runEpisode, transcriptText, type Agent, type LogLine, type Models } from './episode';
 import { serverContext, serverInfo } from './llamaServer';
 import { mockContext } from './mockPlanner';
 import { outcome, summarise, summaryMarkdown, type DialogueResult } from './score';
 import { describeGoal } from './goals';
 import { appendText, args, exists, fs, path, print, proc, readText, writeText } from './node';
 
-const HARNESS_VERSION = 's8-1.0';
+const HARNESS_VERSION = 's9-1.0';
 
 type Saved = { result: DialogueResult; log: LogLine[] };
 
@@ -66,7 +69,8 @@ async function main() {
   const planner = a.planner ?? 'server';
   const server = a.server ?? 'http://127.0.0.1:8080';
   const stamp = new Date().toISOString().slice(0, 10);
-  const name = a.name ?? `${planner === 'mock' ? 'mock' : 'v1'}_${stamp}`;
+  const agent: Agent = a.agent === 'v2' ? 'v2' : 'v1';
+  const name = a.name ?? `${planner === 'mock' ? 'mock_' : ''}${agent}_${stamp}`;
   const dir = path.join('bench', 'results', name);
   const jsonl = path.join(dir, 'dialogues.jsonl');
   const allowTaps = a.taps === 'true';
@@ -92,16 +96,31 @@ async function main() {
     model = `${info.model} (n_ctx ${info.nCtx}${info.build ? `, llama.cpp ${info.build}` : ''})`;
     ctx = serverContext(server);
   }
-  const complete: Complete = async (text) => {
-    const r = await runCommand(ctx, text, true); // the app's own function, grammar on (mode B3)
-    return { plan: r.plan, raw: r.raw, ms: r.ms };
-  };
+  // The app's own functions: v1 = runCommand (B3 prompt + grammar); v2 = the V2 prompt for every turn
+  const models: Models =
+    agent === 'v2'
+      ? {
+          plan: async (text) => {
+            const r = await runPlanV2(ctx, text);
+            return { plan: r.plan, raw: r.raw, ms: r.ms };
+          },
+          turn: async (state, message) => {
+            const r = await runTurn(ctx, state, message);
+            return { act: r.act, raw: r.raw, ms: r.ms };
+          },
+        }
+      : {
+          plan: async (text) => {
+            const r = await runCommand(ctx, text, true);
+            return { plan: r.plan, raw: r.raw, ms: r.ms };
+          },
+        };
 
   const meta: Record<string, string> = {
     title: name,
     date: new Date().toISOString(),
     harness: HARNESS_VERSION,
-    rules: 'v1 (src/agent/v1Session.ts = SpeakScreen rules after Step 11)',
+    rules: agent === 'v2' ? `v2 agent ${V2_VERSION} (src/agent/v2Session.ts)` : 'v1 (src/agent/v1Session.ts = SpeakScreen rules after Step 11, with the S9 shared fixes)',
     planner: planner === 'mock' ? 'mock' : `llama-server at ${server}`,
     model,
     user: allowTaps ? 'voice + taps' : 'voice only (taps only on mic buttons)',
@@ -125,7 +144,7 @@ async function main() {
   let i = 0;
   for (const sc of todo) {
     i++;
-    const { result, log } = await runEpisode(sc, complete, { ...DEFAULT_USER, allowTaps });
+    const { result, log } = await runEpisode(sc, models, { ...DEFAULT_USER, allowTaps }, agent);
     saved.push({ result, log });
     appendText(jsonl, `${JSON.stringify({ result, log })}\n`);
     const o = outcome(result);

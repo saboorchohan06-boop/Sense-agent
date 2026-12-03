@@ -156,3 +156,33 @@ describe('Step 10d: sure match or only "sounds alike" (phone test 26 Nov)', () =
   });
 });
 
+
+// S9 (phone test 26 Nov, made-up names): whole names, joined names, more than 3 matches
+describe('S9: whole name, joined name, how many fit', () => {
+  const book = [
+    { id: 'a', name: 'Ali', number: '1' },
+    { id: 'b', name: 'Ali Haider', number: '2' },
+    { id: 'c', name: 'Usman Ali', number: '3' },
+    { id: 'd', name: 'Mama. Ji', number: '4' },
+    { id: 'e', name: 'Nazia Maji', number: '5' },
+    { id: 'q1', name: 'Qasim Raza', number: '6' },
+    { id: 'q2', name: 'Qasim Butt', number: '7' },
+    { id: 'q3', name: 'Qasim Javed', number: '8' },
+    { id: 'q4', name: 'Qasim Nawaz', number: '9' },
+  ];
+  test('"Ali" → the contact saved as just "Ali", not "Which one?"', () => {
+    expect(matchContact('Ali', book)).toEqual({ kind: 'one', contact: book[0] });
+  });
+  test('"Mamaji" (one word) → "Mama. Ji", and it counts as a sure match', () => {
+    expect(matchContact('Mamaji', book)).toEqual({ kind: 'one', contact: book[3] });
+    expect(isSureMatch('Mamaji', book[3])).toBe(true);
+  });
+  test('"Qasim" fits 4: 3 are offered, total says 4', () => {
+    const r = matchContact('Qasim', book);
+    expect(r.kind).toBe('several');
+    if (r.kind === 'several') {
+      expect(r.options).toHaveLength(3);
+      expect(r.total).toBe(4);
+    }
+  });
+});

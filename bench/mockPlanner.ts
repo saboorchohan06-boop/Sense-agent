@@ -3,6 +3,7 @@
 // (and for unit tests) when no model is running. Its numbers mean nothing about SenseAgent:
 // never report results from it. It answers like llama.rn's context, so runCommand() is still used.
 import type { LlamaCtx } from '../src/llm/complete';
+import { TURN_GRAMMAR, type TurnState } from '../src/agent/turnPrompt';
 
 function hhmm(text: string): string | null {
   const m = text.toLowerCase().match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/);
@@ -59,11 +60,32 @@ export function mockPlan(text: string): { intent: string; slots: Record<string, 
   return { intent: 'unknown', slots: {} };
 }
 
+// S9: a fake turn act for the v2 agent (machinery check only; NOT the model's behaviour)
+export function mockTurn(state: TurnState, message: string): Record<string, unknown> {
+  const reply = (message.match(/^Reply: (.*)$/m)?.[1] ?? '').trim();
+  const low = reply.toLowerCase();
+  if (state === 'command') {
+    if (/\b(hello|hi|salam|good morning|how are you)\b/.test(low)) return { act: 'chat' };
+    if (/\b(weather|music|song|torch|flashlight|joke|cricket|volume|pizza|food|capital|cab|taxi|careem|news)\b/.test(low)) return { act: 'out_of_scope' };
+    return { act: 'unclear' };
+  }
+  const plan = mockPlan(reply);
+  if (/^(yes|yeah|okay|ok|sure)\b/.test(low) && !/\b(no|not|but)\b/.test(low)) return state === 'confirm' ? { act: 'yes' } : { act: 'unclear' };
+  if (plan.intent !== 'unknown' && /^(call|send|set|remind|take|open|directions|navigate|what|message|text)\b/.test(low)) return { act: 'new_task', intent: plan.intent, slots: plan.slots };
+  if (state === 'ask') return { act: 'answer', slots: { ...plan.slots, contact: reply.replace(/[.!?]+$/, '') } };
+  if (state === 'choose') return { act: 'pick', slots: { contact: reply.replace(/[.!?]+$/, '') } };
+  return { act: 'unclear' };
+}
+
+const stateOfGrammar = (g?: string): TurnState | null =>
+  g ? ((Object.entries(TURN_GRAMMAR).find(([, v]) => v === g)?.[0] as TurnState | undefined) ?? null) : null;
+
 export function mockContext(): LlamaCtx {
   const ctx = {
-    async completion(p: { messages: { role: string; content: string }[] }) {
+    async completion(p: { messages: { role: string; content: string }[]; grammar?: string }) {
       const user = p.messages.filter((m) => m.role === 'user').pop()?.content ?? '';
-      const content = JSON.stringify(mockPlan(user));
+      const state = stateOfGrammar(p.grammar);
+      const content = JSON.stringify(state ? mockTurn(state, user) : mockPlan(user));
       return { content, text: content, timings: { prompt_n: 0, cache_n: 0, predicted_n: 0 } };
     },
     async stopCompletion() {},

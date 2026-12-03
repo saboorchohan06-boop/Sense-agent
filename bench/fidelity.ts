@@ -8,6 +8,7 @@
 //   npx tsx bench/fidelity.ts --server http://127.0.0.1:8080
 //   npx tsx bench/fidelity.ts --server http://127.0.0.1:8080 --phone results\qwen3-1.7b_B_2026-11-08T....json
 import { runCommand } from '../src/llm/complete';
+import { runPlanV2 } from '../src/agent/turnModel';
 import { parsePlan, type Plan } from '../src/llm/prompt';
 import { serverContext, serverInfo } from './llamaServer';
 import { args, exists, path, print, proc, readText, writeText } from './node';
@@ -97,17 +98,20 @@ async function main() {
   const a = args();
   const server = a.server ?? 'http://127.0.0.1:8080';
   const testset = a.testset ?? path.join('src', 'eval', 'testset.json');
+  const ctx = serverContext(server);
   if (!exists(testset)) throw new Error(`test set not found: ${testset}`);
+  // S9: --prompt v2 measures the v2 agent's first-turn prompt (V2_SYSTEM_PROMPT) on the same 50 commands (BO-3)
+  const v2 = a.prompt === 'v2';
+  const plan = async (text: string) => (v2 ? runPlanV2(ctx, text) : runCommand(ctx, text, true));
   const items = loadTestset(testset).filter((x) => x.text && x.gold.intent);
   if (!items.length) throw new Error(`no items read from ${testset}: please send the first lines of the file to Claude`);
   const info = await serverInfo(server);
-  const ctx = serverContext(server);
   print(`Fidelity check: ${items.length} commands · model ${info.model}`);
-  await runCommand(ctx, 'Warm up.', true); // like the phone harness: the first call is slower
+  await plan('Warm up.'); // like the phone harness: the first call is slower
 
   const rows: { id: string; text: string; category: string; raw: string; plan: Plan | null; valid: boolean; intent: boolean; exact: boolean; ms: number; phone?: Plan | null; samePhone?: boolean }[] = [];
   for (const it of items) {
-    const r = await runCommand(ctx, it.text, true);
+    const r = await plan(it.text);
     const valid = !!r.plan && typeof r.plan.intent === 'string';
     rows.push({ id: it.id, text: it.text, category: it.category, raw: r.raw, plan: r.plan, valid, intent: r.plan?.intent === it.gold.intent, exact: exact(r.plan, it.gold), ms: r.ms });
     print(`${it.id.padEnd(5)} ${exact(r.plan, it.gold) ? 'exact' : r.plan?.intent === it.gold.intent ? 'intent' : 'WRONG'}  ${it.text}`);
@@ -134,7 +138,7 @@ async function main() {
     '',
     `- Date: ${new Date().toISOString()}`,
     `- Model on the PC: ${info.model} (n_ctx ${info.nCtx}${info.build ? `, llama.cpp ${info.build}` : ''})`,
-    `- Test set: ${testset} (${rows.length} commands), mode B3 (grammar on), temperature 0`,
+    `- Test set: ${testset} (${rows.length} commands), mode B3 (grammar on), temperature 0, prompt ${v2 ? 'V2 (S9 agent)' : 'B3 (Module 2)'}`,
     '',
     '| Measure | PC (llama-server) | Phone (Module 2 result, 12 Nov) |',
     '|---|---|---|',
@@ -153,7 +157,7 @@ async function main() {
       .map((r) => `| ${r.id} | ${r.text} | ${JSON.stringify(r.plan)} | ${r.phone === undefined ? '' : JSON.stringify(r.phone)} |`),
     '',
   ].join('\n');
-  const dir = path.join('bench', 'results', `fidelity_${new Date().toISOString().slice(0, 10)}`);
+  const dir = path.join('bench', 'results', `fidelity_${v2 ? 'v2prompt_' : ''}${new Date().toISOString().slice(0, 10)}`);
   writeText(path.join(dir, 'fidelity.md'), md);
   writeText(path.join(dir, 'fidelity.json'), JSON.stringify({ info, rows, agree }, null, 2));
   print('');

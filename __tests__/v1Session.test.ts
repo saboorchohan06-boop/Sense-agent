@@ -86,12 +86,10 @@ describe('v1Session: same rules as the Speak screen', () => {
     expect(v.confirm?.question).toBe(`Call ${second}?`);
   });
 
-  // KNOWN v1 BUG found by the S8 bench (27 Nov): "the second one" contains the word "one", and
-  // pickOption() checks "first|one" before "second", so it picks the FIRST person. The confirm
-  // question still names the person, so nothing goes out silently. Kept as it is for the v1
-  // baseline (the bench measures the app as it is on the phone); fix planned with S9.
-  // test.failing = this test is EXPECTED to fail until the bug is fixed (then Jest says so).
-  test.failing('KNOWN BUG: "the second one" should pick the second person', async () => {
+  // Was KNOWN v1 BUG 1 of the S8 bench (27 Nov): "the second one" contains the word "one", and
+  // pickOption() checked "first|one" before "second", so it picked the FIRST person.
+  // Fixed in S9 (F5, src/flow/reply.ts), so this is now a normal test.
+  test('"the second one" picks the second person (S9 fix F5)', async () => {
     const { session } = setup({ 'Call Ali.': { intent: 'call_contact', slots: { contact: 'Ali' } } });
     session.start();
     let v = await session.hear('Call Ali.');
@@ -100,24 +98,31 @@ describe('v1Session: same rules as the Speak screen', () => {
     expect(v.confirm?.question).toBe(`Call ${second}?`);
   });
 
-  // KNOWN v1 BUG 2 (S8 bench, 27 Nov): "Mama Ji" and "Ammi" are both in the "mother" family group of
-  // matchName.ts, so at "Which one? Ammi, Mama Ji?" the answer "Ammi" still matches BOTH and is not
-  // taken (only "first" / "second" work). In Urdu "Mama" is the mother's brother, so this group is
-  // also wrong for "Mama Ji". Kept for the v1 baseline; fix planned with S9.
-  test.failing('KNOWN BUG: at "Which one? Ammi, Mama Ji?" the answer "Ammi" should pick Ammi', async () => {
-    const { session } = setup({ 'Call Ammi.': { intent: 'call_contact', slots: { contact: 'Ammi' } } });
+  // Was KNOWN v1 BUG 2 of the S8 bench (27 Nov): "Mama Ji" and "Ammi" are both in the "mother" family
+  // group of matchName.ts (in Urdu "Mama" is also the mother's brother), so "Ammi" matched both.
+  // Fixed in S9 (F4): a contact saved with EXACTLY the heard word wins. "Call Ammi" now finds Ammi
+  // at once, and "my mother" still asks "Which one?".
+  test('"Ammi" finds Ammi, not "Which one? Ammi, Mama Ji?" (S9 fix F4); "my mother" still asks', async () => {
+    const { session } = setup({
+      'Call Ammi.': { intent: 'call_contact', slots: { contact: 'Ammi' } },
+      'Call my mother.': { intent: 'call_contact', slots: { contact: 'mother' } },
+    });
     session.start();
     let v = await session.hear('Call Ammi.');
+    expect(v.confirm?.question).toBe('Call Ammi?');
+    await session.tap('no');
+    session.start();
+    v = await session.hear('Call my mother.');
     expect(v.phase).toBe('choose');
     v = await session.hear('Ammi.');
     expect(v.confirm?.question).toBe('Call Ammi?');
   });
 
-  test('which one? → a person NOT in the list is not understood (the phone test of 26 Nov)', async () => {
-    const { session } = setup({ 'Send a message to Mama Ji saying I will be late.': { intent: 'send_message', slots: { contact: 'Mama Ji', message: 'I will be late' } } });
+  test('which one? → a person NOT in the list is not understood (the phone test of 26 Nov; v2 fixes this)', async () => {
+    const { session } = setup({ 'Send a message to Ali saying I will be late.': { intent: 'send_message', slots: { contact: 'Ali', message: 'I will be late' } } });
     session.start();
-    let v = await session.hear('Send a message to Mama Ji saying I will be late.');
-    expect(v.phase).toBe('choose'); // "Mama" is in the same family group as "Ammi"
+    let v = await session.hear('Send a message to Ali saying I will be late.');
+    expect(v.phase).toBe('choose'); // Ali Raza or Ali Khan
     v = await session.hear('Muhammad Umar.');
     expect(v.phase).toBe('choose'); // asked again: v1 only accepts a name from the list
   });

@@ -115,7 +115,9 @@ export class SimUser {
       this.silenceUsed = true;
       return { type: 'silence' };
     }
-    const qKey = `${view.phase}|${view.say}`;
+    // The same QUESTION again (same phase, question, options, action), even if worded differently.
+    // (S9: for v1 this gives the same groups as the old "same words" key, because v1 words follow these.)
+    const qKey = `${view.phase}|${view.question ?? ''}|${(view.options ?? []).map((o) => o.id).join(',')}|${JSON.stringify(view.confirm?.action ?? null)}`;
     this.sameQuestion = qKey === this.lastQuestion ? this.sameQuestion + 1 : 0;
     this.lastQuestion = qKey;
     if (kind === 'confirm') return this.answerConfirm(view);
@@ -234,12 +236,15 @@ export class SimUser {
         return { type: 'end', reason: none ? 'done' : 'gave_up' };
       case 'confirm':
       case 'choose':
-        if (!this.opts.allowTaps) return { type: 'end', reason: 'stuck_needs_tap' };
-        return this.tapAnswer(view);
+        if (this.opts.allowTaps) return this.tapAnswer(view);
+        // v2 has a mic button on these screens: a voice-only user can press it (it opens the mic)
+        if (view.buttons.includes('answer')) return { type: 'tap', button: 'answer' };
+        return { type: 'end', reason: 'stuck_needs_tap' };
       case 'notUnderstood':
       case 'notFound':
       case 'problem':
       case 'cancelled':
+      case 'answer':
       case 'time': {
         if (none && !this.restartMoves.length) return { type: 'end', reason: view.phase === 'cancelled' ? 'done' : 'gave_up' };
         if (!none && this.commands >= this.opts.maxCommands) return { type: 'end', reason: 'gave_up' };

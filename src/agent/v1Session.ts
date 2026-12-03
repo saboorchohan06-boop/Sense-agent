@@ -43,7 +43,8 @@ export type V1Phase =
   | 'cancelled'
   | 'nothingHeard'
   | 'problem'
-  | 'closed'; // the user left the Speak screen (Back, Home, Cancel, OK, No, Not now)
+  | 'closed' // the user left the Speak screen (Back, Home, Cancel, OK, No, Not now)
+  | 'answer'; // S9 (v2 only): SenseAgent answered a question about itself ("Who made you?")
 
 export type Problem =
   | 'mic'

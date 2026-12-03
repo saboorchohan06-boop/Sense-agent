@@ -7,7 +7,8 @@
 // Memory: both together use about 3+ GB on the phone (to be measured: dumpsys meminfo).
 import { initLlama } from 'llama.rn';
 import { LLM_INIT, MODEL_DIR } from '../llm/models';
-import { runCommand, type LlamaCtx } from '../llm/complete';
+import type { LlamaCtx } from '../llm/complete';
+import { runPlanV2 } from '../agent/turnModel';
 import { loadSpeechEngine, pickAppEngine, type SpeechEngine } from '../audio/speechEngine';
 
 export const PLANNER_FILE = 'Qwen3-1.7B-Q4_K_M.gguf'; // Module 2 winner, with the B3 grammar
@@ -51,9 +52,10 @@ export function loadBrain(onStep?: (s: LoadStep) => void): Promise<BrainTimes> {
     t0 = Date.now();
     // Warm-up (same as the benchmark): Qwen reads its long instructions once now and keeps them
     // in its "notepad" (KV cache), so the user's first real command is fast.
+    // S9: the v2 agent uses ONE prompt for every turn (src/agent/turnPrompt.ts), so that prompt is warmed up.
     onStep?.('warmup');
     const ready = planner;
-    await step('Warm-up', () => runCommand(ready, 'Warm up.', true));
+    await step('Warm-up', () => runPlanV2(ready, 'Warm up.'));
     t.warmupMs = Date.now() - t0;
     times = t;
     return t;

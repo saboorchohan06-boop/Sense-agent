@@ -12,7 +12,7 @@ export type PhoneContact = { id: string; name: string; number: string };
 
 export type MatchResult =
   | { kind: 'one'; contact: PhoneContact }
-  | { kind: 'several'; options: PhoneContact[] } // at most 3, best first
+  | { kind: 'several'; options: PhoneContact[]; total?: number } // at most 3 offered, best first; total = how many fit (S9)
   | { kind: 'none' };
 
 // A name must score at least this (0 = nothing alike, 1 = identical) to count as a match
@@ -137,12 +137,23 @@ export function nameScore(heard: string[], saved: string[]): number {
 // How the speech model writes "call": call, kal, kaal, kol, kahl, karl, col
 const CALL_SOUND = /^(c|k)(a|aa|o|au|ah|ar)l{1,2}/; // at the start of a word ("Kalabu")
 export const CALL_WORD = /^(c|k)(a|aa|o|au|ah|ar)l{1,2}$/; // the whole word ("Kal Bilal")
+// Other words people use for "call" (S9, F7): "phone Abbu", "ring Ammi", "dial Bilal Khan"
+const CALL_VERBS = new Set(['phone', 'ring', 'dial', 'telephone']);
 
 export function matchContact(heardName: string, contacts: PhoneContact[]): MatchResult {
   const heard = nameTokens(heardName);
   // "Kal Makhammad Umar": the speech model heard "call" as "Kal"/"Karl" and it stayed in the name
   if (heard.length >= 2 && CALL_WORD.test(heard[0])) heard.shift();
   if (!heard.length) return { kind: 'none' };
+
+  // S9, phone test 26 Nov: the speech model wrote "Mama Ji" as ONE word, "Mamaji", and three contacts
+  // looked alike ("Mama. Ji", "…Maji", "Maj …"). The name saved without spaces and dots ("mamaji")
+  // is compared first: if exactly one contact is written the same way, it is that person.
+  const joined = joinedName(heardName);
+  if (joined.length >= 3) {
+    const same = contacts.filter((c) => joinedName(c.name) === joined);
+    if (same.length === 1) return { kind: 'one', contact: same[0] };
+  }
 
   // Only family words ("Ammi", "my mother", "dad")? → contacts saved with a word of that family group.
   // Exact family words only: sound keys are NOT used here, because "mother" sounds like
@@ -156,9 +167,15 @@ export function matchContact(heardName: string, contacts: PhoneContact[]): Match
     // "Ammi" or "Ammi Jan" (only family words) is the user's own mother; "Hina Mother" is probably
     // someone else's, so it is offered only when no own-family contact exists
     const own = withWord.filter((x) => x.words.every((w) => FAMILY_OF.has(w)));
-    const family = (own.length ? own : withWord).map((x) => x.c);
+    const pool = own.length ? own : withWord;
+    // S9 fix F4 (S8 bench: 12 dialogues stuck): "Mama" is in the mother group (English "mama"), so
+    // "Ammi" matched both "Ammi" and "Mama Ji" and the answer "Ammi" at "Which one?" was never taken.
+    // In Urdu "Mama" is also the mother's brother, so the group stays as it is, but a contact saved
+    // with EXACTLY the heard word wins ("Ammi" → Ammi, "Mama" → Mama Ji). "My mother" still asks.
+    const exact = pool.filter((x) => heard.every((h) => x.words.includes(h)));
+    const family = (exact.length ? exact : pool).map((x) => x.c);
     if (family.length === 1) return { kind: 'one', contact: family[0] };
-    if (family.length > 1) return { kind: 'several', options: family.slice(0, 3) };
+    if (family.length > 1) return { kind: 'several', options: family.slice(0, MAX_OPTIONS), total: family.length };
     return { kind: 'none' }; // no family contact saved: never guess a sound-alike stranger
   }
 
@@ -175,8 +192,36 @@ export function matchContact(heardName: string, contacts: PhoneContact[]): Match
     return heard.every((h) => saved.includes(h));
   });
   if (exact.length) close = exact;
+  // S9, phone test 26 Nov: contacts "Ali", "Ali …" and "… Ali"; the user said "Ali" again and again
+  // and was asked "Which one?" again and again. A contact whose WHOLE name was said ("Ali", or
+  // "Alice" for "Ali") wins over names that only contain it. The user still confirms ("Call Ali?").
+  if (close.length > 1) {
+    const whole = close.filter((x) => wholeNameSaid(heard, nameTokens(x.c.name)));
+    if (whole.length === 1) close = whole;
+    else if (whole.length > 1) close = [...whole, ...close.filter((x) => !whole.includes(x))];
+  }
   if (close.length === 1) return { kind: 'one', contact: close[0].c };
-  return { kind: 'several', options: close.slice(0, 3).map((x) => x.c) };
+  return { kind: 'several', options: close.slice(0, MAX_OPTIONS).map((x) => x.c), total: close.length };
+}
+
+// How many people "Which one?" offers (said aloud and shown as buttons). Anyone else can be named.
+export const MAX_OPTIONS = 3;
+
+// Every saved word was said, and every said word is in the saved name (spelled or sounding alike)
+export function wholeNameSaid(heard: string[], saved: string[]): boolean {
+  if (!heard.length || !saved.length) return false;
+  const fits = (a: string, b: string) => wordScore(a, b) >= MATCH_MIN;
+  return saved.every((s) => heard.some((h) => fits(h, s))) && heard.every((h) => saved.some((s) => fits(h, s)));
+}
+
+// "Mama. Ji" → "mamaji", "my Mamaji" → "mamaji" (letters only; leading "call"/"my"/"the" dropped)
+function joinedName(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w, i, all) => w && !(i < all.length - 1 && ['call', 'phone', 'ring', 'my', 'the', 'to'].includes(w)))
+    .join('');
 }
 
 // ---------- 4b. Step 10d: is this a SURE match, or only "sounds alike"? ----------
@@ -190,6 +235,7 @@ export function isSureMatch(heardName: string, contact: PhoneContact): boolean {
   if (heard.length >= 2 && CALL_WORD.test(heard[0])) heard.shift();
   const saved = nameTokens(contact.name);
   if (!heard.length) return false; // e.g. the "Kalabu" rescue: nothing clear was heard
+  if (joinedName(heardName) === joinedName(contact.name)) return true; // S9: "Mamaji" = "Mama. Ji"
   return heard.every((h) => saved.includes(h) || (FAMILY_OF.has(h) && saved.some((w) => FAMILY_OF.get(w) === FAMILY_OF.get(h))));
 }
 
@@ -202,6 +248,14 @@ export function callFromHeardText(text: string, contacts: PhoneContact[]): Match
     .split(/\s+/)
     .filter(Boolean);
   if (!words.length || words.length > 5) return { kind: 'none' };
+  // S9 fix F7 (S8 bench): the planner answered "unknown" for "Phone Abbu" and "ring abbu".
+  // Other words for "call" + a SAVED name → that contact (always confirmed with Yes / No).
+  if (CALL_VERBS.has(words[0]) && words.length >= 2) {
+    const rest = words.slice(1).filter((w, i) => !(i === 0 && (w === 'up' || w === 'to')));
+    return rest.length ? matchContact(rest.join(' '), contacts) : { kind: 'none' };
+  }
+  const give = words.join(' ').match(/^give (.+) a (call|ring)$/); // "give Abbu a call"
+  if (give) return matchContact(give[1], contacts);
   const first = words[0].replace(/^kahl$/, 'kal').replace(/^karl$/, 'kal');
   const m = first.match(CALL_SOUND);
   if (!m) return { kind: 'none' };

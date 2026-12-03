@@ -1,4 +1,4 @@
-# SenseAgent-Bench, Layer B (S8)
+# SenseAgent-Bench, Layer B (S8, extended in S9)
 
 Hundreds of scripted conversations, run on the PC through **the app's own rules and the app's own
 planner call**, to measure how well SenseAgent handles natural talk: corrections, "Which one?",
@@ -12,8 +12,8 @@ FE-4.9, FE-4.10. Enhancement EN-4.
 
 | Part | File | Same as on the phone? |
 |---|---|---|
-| Conversation rules | `src/agent/v1Session.ts` | Yes: the Speak screen's rules, moved into one module (the screen itself is unchanged) |
-| Planner call | `runCommand()` in `src/llm/complete.ts` | Yes: same prompt, grammar (B3), temperature 0, 128 tokens |
+| Conversation rules | `src/agent/v1Session.ts` (v1) or `src/agent/v2Session.ts` (v2, `--agent v2`) | v1: the old Speak screen's rules. v2: the SAME session object the new Speak screen uses (S9) |
+| Model calls | v1: `runCommand()` (B3 prompt). v2: `runPlanV2()` / `runTurn()` in `src/agent/turnModel.ts` (one V2 prompt) | Yes: the app's own functions, grammar on, temperature 0, 128 tokens |
 | Planner model | llama-server + `Qwen3-1.7B-Q4_K_M.gguf` | Same file; different computer (checked by `bench/fidelity.ts`) |
 | Contacts, apps, doors | `bench/world.ts` | Pretend phone with made-up contacts; doors only record what they would do |
 | The user | `bench/sim/user.ts` | Simulated: one goal, reacts to what the app says, voice only |
@@ -35,6 +35,22 @@ npx tsx bench/run.ts --name v1_baseline --limit 30 --commit (git rev-parse --sho
 # 3. All 582 conversations. Safe to stop (Ctrl+C) and start again: it continues where it stopped
 npx tsx bench/run.ts --name v1_baseline --commit (git rev-parse --short HEAD)
 ```
+
+**S9 (v2).** Rule from 27 Nov: Abdul does NOT run test rounds during building. Claude checks every
+change on the PC (unit tests + this bench with `--planner mock`, which only checks the machinery).
+Once, before the Initial Defense, the real comparison is run (about 2–3 hours on the laptop):
+
+```powershell
+npx tsx bench/fidelity.ts --prompt v2                                    # BO-3 with the v2 prompt (50 commands)
+npx tsx bench/run.ts --agent v1 --name v1_s9fixes --commit (git rev-parse --short HEAD)   # v1 + the shared S9 fixes
+npx tsx bench/run.ts --agent v2 --name v2_final  --commit (git rev-parse --short HEAD)    # v2
+```
+
+Then v1 baseline (S8) → v1 + fixes → v2 shows how much each part helped. The simulated user's
+"same question" check now looks at the question itself (phase, question, options, action) instead
+of the exact words, because v2 asks again in different words (Google: "do not repeat the prompt
+verbatim"). For v1 this gives exactly the same groups: the fake-model run of all 582 v1 dialogues
+was identical before and after this change (checked 27 Nov).
 
 Results go to `bench/results/<name>/`: `summary.md` (the numbers), `transcripts.txt` (every
 conversation, easy to read), `results.csv`, `summary.json`, `dialogues.jsonl` (everything).
@@ -63,14 +79,12 @@ Yes / No / a name: a second, easier measure), `--summary-only` (rebuild the repo
 4. Simulated users are not real elderly users. Real speech comes later (Layer C, truth check, BO-1 user test).
 5. Every result is reported, including failures.
 
-## Known v1 bugs found while building the bench
+## v1 bugs found by the bench (fixed in S9, shared by v1 and v2)
 
-`pickOption()` (src/flow/reply.ts) reads "**the second one**" as the **first** person, because the
-word "one" is checked before "second". The confirm question still names the person, so nothing goes
-out silently. Kept unchanged for the v1 baseline; the fix comes with S9
-(`__tests__/v1Session.test.ts` has it as a `test.failing`).
-
-`matchContact()` (src/contacts/matchName.ts) puts "**Mama**" in the "mother" group, like "Ammi".
-So "Call Ammi" asks "Which one? Ammi, Mama Ji?", and the answer "Ammi" still fits both and is
-not taken (only "first" / "second" work). In Urdu "Mama" is the mother's brother. Same plan:
-unchanged for the baseline, fixed with S9 (also a `test.failing`).
+| # | Bug | Fix (file) |
+|---|---|---|
+| F4 | "Ammi" also matched "Mama Ji" (both in the mother group), so "Ammi" at "Which one?" was not taken | a contact saved with exactly the heard word wins (`matchName.ts`) |
+| F5 | "the second one" picked the FIRST person ("one" was checked before "second") | ordinals checked third → second → first (`reply.ts`) |
+| F6 | "change the message to X" lost X; a whole command said again became the message | new patterns (`reply.ts`) |
+| F7 | "Phone Abbu", "ring abbu" → not understood | phone / ring / dial + a saved name (`matchName.ts`) |
+| Phone test 26 Nov | contact "Ali" next to "Ali …": endless "Which one?"; "none of the three, X" picked the third; "No, send a message to X" became the message; "Mamaji" matched 3 people | whole-name match, "none of …" rule, "a message to X" = person, joined-name match (`matchName.ts`, `reply.ts`) |

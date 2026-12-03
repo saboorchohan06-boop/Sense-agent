@@ -38,8 +38,43 @@ export const CONTACTS: PhoneContact[] = [
   { id: 'c24', name: 'Tariq Office', number: '051 2345678' },
 ];
 
+// S9: a SECOND made-up phone book for the dev set (prompt and rule work happens on the dev set only,
+// so the 582 test dialogues stay unseen). It also copies the patterns of Abdul's phone test of 26 Nov
+// with made-up names: one contact saved as just "Ali" next to "Ali …" and "… Ali"; four Qasims
+// (more than the 3 that "Which one?" offers); "Mama. Ji" with a dot next to a "…Maji"; a name the
+// speech model bends ("Rafeh" → "Rafa").
+export const DEV_CONTACTS: PhoneContact[] = [
+  { id: 'd01', name: 'Ammi Jan', number: '0311 1230001' },
+  { id: 'd02', name: 'Papa', number: '0311 1230002' },
+  { id: 'd03', name: 'Khala Shazia', number: '0311 1230003' },
+  { id: 'd04', name: 'Api', number: '0311 1230004' },
+  { id: 'd05', name: 'Bhai Jan', number: '0311 1230005' },
+  { id: 'd06', name: 'Ali', number: '0312 4560006' },
+  { id: 'd07', name: 'Ali Haider', number: '0312 4560007' },
+  { id: 'd08', name: 'Usman Ali', number: '0312 4560008' },
+  { id: 'd09', name: 'Qasim Raza', number: '0313 7890009' },
+  { id: 'd10', name: 'Qasim Butt', number: '0313 7890010' },
+  { id: 'd11', name: 'Qasim Javed', number: '0313 7890011' },
+  { id: 'd12', name: 'Qasim Nawaz', number: '0313 7890012' },
+  { id: 'd13', name: 'Mama. Ji', number: '0314 1110013' },
+  { id: 'd14', name: 'Nazia Maji', number: '0314 1110014' },
+  { id: 'd15', name: 'Hamza Iqbal', number: '0315 2220015' },
+  { id: 'd16', name: 'Hamza Sheikh', number: '0315 2220016' },
+  { id: 'd17', name: 'Rafeh Ahmed', number: '0315 2220017' },
+  { id: 'd18', name: 'Mahnoor Khan', number: '0316 3330018' },
+  { id: 'd19', name: 'Saima Akhtar', number: '0316 3330019' },
+  { id: 'd20', name: 'Dr. Kashif', number: '0316 3330020' },
+  { id: 'd21', name: 'Imtiaz Electrician', number: '0317 4440021' },
+  { id: 'd22', name: 'Shifa Pharmacy', number: '0317 4440022' },
+  { id: 'd23', name: 'Ambulance', number: '115' },
+  { id: 'd24', name: 'Zubair Office', number: '051 7654321' },
+];
+
+export type PhoneBook = 'test' | 'dev';
+export const phoneBook = (book: PhoneBook = 'test'): PhoneContact[] => (book === 'dev' ? DEV_CONTACTS : CONTACTS);
+
 export const contactById = (id: string): PhoneContact => {
-  const c = CONTACTS.find((x) => x.id === id);
+  const c = CONTACTS.find((x) => x.id === id) ?? DEV_CONTACTS.find((x) => x.id === id);
   if (!c) throw new Error(`no test contact ${id}`);
   return c;
 };
@@ -54,6 +89,7 @@ export type WorldSetup = {
   contactsAccess?: 'granted' | 'denied' | 'blocked'; // before the user is asked
   contactsAnswer?: 'granted' | 'denied' | 'blocked'; // what the user taps in Android's question
   whatsappInstalled?: boolean;
+  phoneBook?: PhoneBook; // S9: 'dev' for the dev set (default: the test phone book)
 };
 
 // Fixed "now" so every run gives the same answers: Friday 27 Nov 2026, 10:00 in the morning
@@ -74,7 +110,7 @@ export class World {
         hasAccess: async () => this.access === 'granted',
         read: async () => {
           if (this.access !== 'granted') throw new Error('no contacts permission');
-          return CONTACTS;
+          return phoneBook(this.setup.phoneBook);
         },
         ask: async () => {
           if (this.access === 'blocked') return 'blocked';
