@@ -1,0 +1,16 @@
+<resources>
+
+    <!-- Android 12 and newer: the system splash screen (built-in SplashScreen API, no extra library).
+         Charcoal background + the ANIMATED SenseAgent icon (drawable/splash_icon_animated.xml, 900 ms):
+         the mint talk button settles in and a mint ring draws around it. The "Getting ready" screen
+         that follows shows the same button inside the same kind of ring, so the hand-over is seamless. -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowBackground">@color/senseagent_background</item>
+        <item name="android:windowSplashScreenBackground">@color/senseagent_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_animated</item>
+        <!-- Needed on Android 12 only; Android 13+ reads the length from the animation itself. -->
+        <item name="android:windowSplashScreenAnimationDuration">900</item>
+    </style>
+
+</resources>

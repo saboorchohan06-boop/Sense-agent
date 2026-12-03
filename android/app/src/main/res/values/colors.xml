@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Design A charcoal (src/theme/theme.ts dark.background): no white flash before the app draws -->
+    <color name="senseagent_background">#343434</color>
+</resources>

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SenseAgent animated splash icon (Android 12+ SplashScreen API, 4 Dec 2026).
+     Design A: a mint talk-button circle with a charcoal microphone, then a mint ring
+     draws once around it (like the Getting-ready ring that follows, so the two screens join up).
+     Total 900 ms: Android recommends no more than 1,000 ms. Plays once, no loop, no flashing.
+     Size: 288 dp canvas, everything inside the 192 dp safe circle (splash icon without background). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <!-- the talk button: starts at 70% size and settles to full size -->
+            <group
+                android:name="button"
+                android:pivotX="144"
+                android:pivotY="144"
+                android:scaleX="0.7"
+                android:scaleY="0.7">
+                <path
+                    android:name="circle"
+                    android:fillColor="#6CFCEC"
+                    android:pathData="M144,64 a80,80 0 1,1 0,160 a80,80 0 1,1 0,-160 z" />
+                <!-- microphone in charcoal (never white on mint): head, holder, stem, base -->
+                <path
+                    android:name="mic"
+                    android:strokeColor="#343434"
+                    android:strokeWidth="6.7"
+                    android:strokeLineCap="round"
+                    android:strokeLineJoin="round"
+                    android:pathData="M134,120.7 a10,10 0 0,1 20,0 v20 a10,10 0 0,1 -20,0 z M120.7,136.7 a23.3,23.3 0 0,0 46.6,0 M144,160 v14 M127.3,174 h33.4" />
+            </group>
+            <!-- the ring: drawn clockwise from 12 o'clock (trimPathEnd 0 -> 1) -->
+            <path
+                android:name="ring"
+                android:strokeColor="#6CFCEC"
+                android:strokeWidth="6"
+                android:strokeLineCap="round"
+                android:trimPathEnd="0"
+                android:pathData="M144,52 a92,92 0 1,1 0,184 a92,92 0 1,1 0,-184" />
+        </vector>
+    </aapt:attr>
+
+    <target android:name="button">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:propertyName="scaleX"
+                    android:duration="500"
+                    android:valueFrom="0.7"
+                    android:valueTo="1"
+                    android:valueType="floatType"
+                    android:interpolator="@android:interpolator/fast_out_slow_in" />
+                <objectAnimator
+                    android:propertyName="scaleY"
+                    android:duration="500"
+                    android:valueFrom="0.7"
+                    android:valueTo="1"
+                    android:valueType="floatType"
+                    android:interpolator="@android:interpolator/fast_out_slow_in" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="ring">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="trimPathEnd"
+                android:startOffset="250"
+                android:duration="650"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType"
+                android:interpolator="@android:interpolator/fast_out_slow_in" />
+        </aapt:attr>
+    </target>
+</animated-vector>
