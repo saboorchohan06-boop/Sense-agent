@@ -264,3 +264,48 @@ export function callFromHeardText(text: string, contacts: PhoneContact[]): Match
   if (!restWords.length) return { kind: 'none' };
   return matchContact(restWords.join(' '), contacts);
 }
+
+// ---------- 6. Which saved contact was HEARD in a sentence? (3 Dec 2026, Bible v1.3 part D) ----------
+// A TOOL that finds a saved name inside the heard words, also when the speech model glued or misspelled
+// it ("salmankhalit", "Salman Kali"). It does not look for any verb or decide what the user wants: the
+// agent only uses it when the model did not understand, and then ASKS "Did you want to call …?"
+// (Bible v1.3 D: "A garbled name → the agent asks"). Nothing happens without a clear yes.
+export function contactHeardIn(text: string, contacts: PhoneContact[]): PhoneContact | null {
+  const words = text.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 12) return null;
+  const scored = contacts
+    .map((c) => {
+      const tokens = nameTokens(c.name);
+      const name = tokens.join('');
+      if (name.length < 3) return { c, score: 0 };
+      let best = 0;
+      // windows of the same number of words as the name (spelling mistakes allowed), or ONE glued word
+      for (let i = 0; i < words.length; i++) {
+        const same = words.slice(i, i + tokens.length);
+        if (same.length === tokens.length) {
+          // every word of the name must be close on its own (stops "ka rasta" ≈ "Kamran Shah")
+          const each = same.every((w, k) => similarity(w, tokens[k]) >= 0.8 || soundKey(w) === soundKey(tokens[k]));
+          if (each) best = Math.max(best, similarity(same.join(''), name));
+        }
+        const glued = words[i];
+        if (tokens.length > 1 && glued.length >= name.length - 1) best = Math.max(best, similarity(glued, name)); // "salmankhalit"
+        // a name glued to the end of another word ("kalabu" → "abu") counts a little less
+        if (glued.length > name.length && name.length >= 3 && glued.length - name.length <= 4) {
+          best = Math.max(best, 0.88 * similarity(glued.slice(-name.length), name));
+        }
+      }
+      return { c, score: best };
+    })
+    .filter((x) => x.score >= 0.88)
+    .sort((a, b) => b.score - a.score);
+  if (!scored.length) return null;
+  const close = scored.filter((x) => scored[0].score - x.score < 0.04);
+  if (close.length > 1) {
+    // "Ali Raza" heard: both "Ali" and "Ali Raza" fit fully; the longer saved name that was heard whole wins
+    const longest = [...close].sort((a, b) => nameTokens(b.c.name).length - nameTokens(a.c.name).length);
+    const n0 = nameTokens(longest[0].c.name).length;
+    if (n0 > nameTokens(longest[1].c.name).length && longest[0].score >= 0.95) return longest[0].c;
+    return null; // two names fit: don't guess
+  }
+  return scored[0].c;
+}

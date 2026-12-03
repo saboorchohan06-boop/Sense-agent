@@ -5,7 +5,8 @@
 import type { PhoneContact } from '../src/contacts/matchName';
 import { canonicalApp } from '../src/actions/apps';
 import { smsLink, whatsappLink } from '../src/actions/links';
-import type { DoorAction, DoorResult, V1Deps } from '../src/agent/v1Session';
+import type { DoorAction, DoorResult } from '../src/agent/types';
+import type { AgentDeps } from '../src/agent/agentSession';
 
 // Made-up test contacts (privacy rule: no real names or numbers in the bench or the report).
 // Chosen to include the hard cases seen on the phone: family words (Ammi, Abbu, and "Mama Ji",
@@ -104,7 +105,7 @@ export class World {
     this.access = setup.contactsAccess ?? 'granted';
   }
 
-  deps(): Omit<V1Deps, 'complete'> {
+  deps(): Omit<AgentDeps, 'understand'> {
     return {
       contacts: {
         hasAccess: async () => this.access === 'granted',

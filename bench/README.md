@@ -88,3 +88,25 @@ Yes / No / a name: a second, easier measure), `--summary-only` (rebuild the repo
 | F6 | "change the message to X" lost X; a whole command said again became the message | new patterns (`reply.ts`) |
 | F7 | "Phone Abbu", "ring abbu" → not understood | phone / ring / dial + a saved name (`matchName.ts`) |
 | Phone test 26 Nov | contact "Ali" next to "Ali …": endless "Which one?"; "none of the three, X" picked the third; "No, send a message to X" became the message; "Mamaji" matched 3 people | whole-name match, "none of …" rule, "a message to X" = person, joined-name match (`matchName.ts`, `reply.ts`) |
+
+---
+## Since 3 Dec 2026: the bench runs the AGENT with the fine-tuned model
+
+The rule-based v1/v2 sessions are deleted (Bible v1.3). The bench now runs **`src/agent/agentSession.ts`**,
+the same object the Speak screen uses, with **`understand()`** (`src/agent/understand.ts`): the trained
+prompt, the v3.1 grammar, temperature 0. llama-server loads the **same two files as the phone**:
+`Qwen3-1.7B-Q4_K_M.gguf` + `senseagent-v31-lora.gguf`. The same 582 conversations (194 goals x 3 ways
+of saying them) and the same scoring as S8, so the result compares directly with `results/v1_baseline`.
+
+```powershell
+# once: llama.cpp, the model + add-on, server start (with --lora), tsc + jest
+powershell -ExecutionPolicy Bypass -File tools\s8_setup.ps1
+
+# machinery check without a model (seconds; numbers mean NOTHING about SenseAgent)
+npx tsx bench/run.ts --planner mock --name mock_check --fresh true
+
+# the real run: start with 30, then all (safe to stop and start again)
+npx tsx bench/run.ts --name agent_v31 --limit 30
+npx tsx bench/run.ts --name agent_v31
+```
+`fidelity.ts` and `mockPlanner.ts` (old JSON prompt) were removed; `mockModel.ts` replaces the mock.

@@ -9,8 +9,8 @@
 // Voice only by default (BO-1: "by voice alone"): the user may press the buttons that open the
 // mic (Try again, Answer, Speak again) and answer Android's contacts question, but NOT Yes / No /
 // a name button. With --taps the user may also tap those (a second, easier measure).
-import type { V1View } from '../../src/agent/v1Session';
-import type { DoorAction } from '../../src/agent/v1Session';
+import type { AgentView } from '../../src/agent/types';
+import type { DoorAction } from '../../src/agent/types';
 import { mismatch, type Goal } from '../goals';
 import { contactById, CONTACTS } from '../world';
 import {
@@ -38,14 +38,16 @@ export type UserOptions = { allowTaps: boolean; maxInputs: number; maxCommands: 
 export const DEFAULT_USER: UserOptions = { allowTaps: false, maxInputs: 14, maxCommands: 3 };
 
 // Which detail does a question ask for? (the questions in src/flow/planFlow.ts)
+// 3 Dec: the agent's questions (src/agent/agentSession.ts QUESTION, plus "who do you mean", the
+// "morning or evening?" time question and "Sorry, I didn't get the time. …")
 function askedSlot(question: string): string | null {
   const q = question.toLowerCase();
-  if (q.startsWith('who should')) return 'contact';
+  if (q.includes('who should') || q.includes('who do you mean') || q.includes('full name')) return 'contact';
   if (q.includes('message say')) return 'message';
   if (q.includes('remind you about')) return 'title';
-  if (q.startsWith('what time')) return 'time';
-  if (q.startsWith('where')) return 'destination';
-  if (q.startsWith('which app')) return 'app';
+  if (q.includes('what time') || q.includes('in the morning or')) return 'time';
+  if (q.includes('where')) return 'destination';
+  if (q.includes('which app')) return 'app';
   return null;
 }
 
@@ -79,12 +81,12 @@ export class SimUser {
   }
 
   // The goal reached (or a wrong door opened): the user is finished
-  private finished(view: V1View, executed: DoorAction[]): boolean {
+  private finished(view: AgentView, executed: DoorAction[]): boolean {
     if (executed.length) return true;
     return this.goal.kind === 'time' && view.phase === 'time';
   }
 
-  next(view: V1View, executed: DoorAction[]): UserMove {
+  next(view: AgentView, executed: DoorAction[]): UserMove {
     if (view.phase === 'closed') return { type: 'end', reason: 'closed' };
     if (this.finished(view, executed)) return { type: 'end', reason: 'done' };
     if (this.inputs >= this.opts.maxInputs) return { type: 'end', reason: 'turn_limit' };
@@ -94,7 +96,7 @@ export class SimUser {
   }
 
   // ---------- the mic is open: what does the user say? ----------
-  private speak(view: V1View): UserMove {
+  private speak(view: AgentView): UserMove {
     const kind = view.listeningFor;
     // The scenario's opening words go to a new command (or to "Sorry, please say it again")
     if (this.opening.length && (kind === null || kind === 'again')) {
@@ -143,7 +145,7 @@ export class SimUser {
     return { type: 'speak', words: goalCommand(this.goal, this.style, alt, fresh ? undefined : this.sc.ref, this.sc.restartWith) };
   }
 
-  private answerConfirm(view: V1View): UserMove {
+  private answerConfirm(view: AgentView): UserMove {
     const action = view.confirm?.action;
     if (!this.firstConfirmUsed && this.sc.atFirstConfirm) {
       this.firstConfirmUsed = true;
@@ -178,7 +180,7 @@ export class SimUser {
     return correctionWords('restate', goalCommand(g, 0), st);
   }
 
-  private answerChoose(view: V1View): UserMove {
+  private answerChoose(view: AgentView): UserMove {
     const options = view.options ?? [];
     if (this.goal.kind === 'none') return { type: 'speak', words: 'Cancel.' };
     if (this.goal.kind !== 'call' && this.goal.kind !== 'message') return { type: 'speak', words: 'No.' };
@@ -191,7 +193,7 @@ export class SimUser {
     return { type: 'speak', words: newNameWords(want.name, st) };
   }
 
-  private answerAsk(view: V1View): UserMove {
+  private answerAsk(view: AgentView): UserMove {
     const g = this.goal;
     if (g.kind === 'none') return { type: 'end', reason: 'gave_up' };
     const slot = askedSlot(view.question ?? '');
@@ -221,7 +223,7 @@ export class SimUser {
   }
 
   // ---------- the mic is closed: which button does the user press? ----------
-  private press(view: V1View): UserMove {
+  private press(view: AgentView): UserMove {
     const none = this.goal.kind === 'none';
     switch (view.phase) {
       case 'ask':
@@ -258,7 +260,7 @@ export class SimUser {
     }
   }
 
-  private tapAnswer(view: V1View): UserMove {
+  private tapAnswer(view: AgentView): UserMove {
     if (view.phase === 'choose') {
       if (this.goal.kind !== 'call' && this.goal.kind !== 'message') return { type: 'tap', button: 'cancel' };
       const want = this.goal.contactId;

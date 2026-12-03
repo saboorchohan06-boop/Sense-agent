@@ -1,27 +1,25 @@
-// bench/run.ts — SenseAgent-Bench, Layer B (scripted conversations), S8.
-// Runs every scenario through the v1 rules with the planner on this PC and saves:
+// bench/run.ts — SenseAgent-Bench, Layer B (scripted conversations). S8 measured the v1 rules;
+// since 3 Dec 2026 it runs the agent (src/agent/agentSession.ts) with the fine-tuned model and saves:
 //   dialogues.jsonl  one line per conversation (result + full log), written as it goes (safe to stop)
 //   transcripts.txt  the same conversations, easy to read
 //   results.csv      one row per conversation
 //   summary.json / summary.md   the numbers
 // Usage (PowerShell, in D:\dev\SenseAgent):
-//   npx tsx bench/run.ts --planner server --server http://127.0.0.1:8080 --name v1_baseline
-//   npx tsx bench/run.ts --planner mock --name mock_check          (machinery check, no model)
-//   S9: --agent v2   runs the v2 agent (src/agent/v2Session.ts) on the SAME conversations
-// Options: --agent v1|v2   --limit N   --only simple,correction   --taps   --fresh   --summary-only
-import { runCommand } from '../src/llm/complete';
-import { runPlanV2, runTurn } from '../src/agent/turnModel';
-import { V2_VERSION } from '../src/agent/v2Session';
+//   npx tsx bench/run.ts --server http://127.0.0.1:8080 --name agent_v31
+//   npx tsx bench/run.ts --planner mock --name mock_check     (machinery check only, no model)
+// Options: --limit N   --only simple,correction   --variants 0,1   --taps   --fresh   --summary-only
+import { AGENT_VERSION } from '../src/agent/agentSession';
+import { understand } from '../src/agent/understand';
 import { buildScenarios, type Scenario } from './sim/scenarios';
 import { DEFAULT_USER } from './sim/user';
-import { runEpisode, transcriptText, type Agent, type LogLine, type Models } from './episode';
+import { runEpisode, transcriptText, type LogLine, type Understand } from './episode';
 import { serverContext, serverInfo } from './llamaServer';
-import { mockContext } from './mockPlanner';
+import { mockUnderstand } from './mockModel';
 import { outcome, summarise, summaryMarkdown, type DialogueResult } from './score';
 import { describeGoal } from './goals';
 import { appendText, args, exists, fs, path, print, proc, readText, writeText } from './node';
 
-const HARNESS_VERSION = 's9-1.0';
+const HARNESS_VERSION = 's10-1.0';
 
 type Saved = { result: DialogueResult; log: LogLine[] };
 
@@ -66,11 +64,9 @@ function writeReports(dir: string, saved: Saved[], meta: Record<string, string>)
 
 async function main() {
   const a = args();
-  const planner = a.planner ?? 'server';
   const server = a.server ?? 'http://127.0.0.1:8080';
   const stamp = new Date().toISOString().slice(0, 10);
-  const agent: Agent = a.agent === 'v2' ? 'v2' : 'v1';
-  const name = a.name ?? `${planner === 'mock' ? 'mock_' : ''}${agent}_${stamp}`;
+  const name = a.name ?? `agent_${stamp}`;
   const dir = path.join('bench', 'results', name);
   const jsonl = path.join(dir, 'dialogues.jsonl');
   const allowTaps = a.taps === 'true';
@@ -88,40 +84,22 @@ async function main() {
 
   if (a.fresh === 'true' && exists(dir)) fs.rmSync(dir, { recursive: true, force: true });
 
-  let ctx;
-  let model = 'mock planner (text rules, NOT a model: machinery check only)';
-  if (planner === 'mock') ctx = mockContext();
-  else {
+  let model = 'mock model (text rules, NOT a model: machinery check only)';
+  let call: Understand = mockUnderstand;
+  if (a.planner !== 'mock') {
     const info = await serverInfo(server);
-    model = `${info.model} (n_ctx ${info.nCtx}${info.build ? `, llama.cpp ${info.build}` : ''})`;
-    ctx = serverContext(server);
+    model = `${info.model} + ${info.lora} (n_ctx ${info.nCtx}${info.build ? `, llama.cpp ${info.build}` : ''})`;
+    const ctx = serverContext(server);
+    // The app's own function: understand() = trained prompt + v3.1 grammar + temperature 0
+    call = (state, heard) => understand(ctx, state, heard);
   }
-  // The app's own functions: v1 = runCommand (B3 prompt + grammar); v2 = the V2 prompt for every turn
-  const models: Models =
-    agent === 'v2'
-      ? {
-          plan: async (text) => {
-            const r = await runPlanV2(ctx, text);
-            return { plan: r.plan, raw: r.raw, ms: r.ms };
-          },
-          turn: async (state, message) => {
-            const r = await runTurn(ctx, state, message);
-            return { act: r.act, raw: r.raw, ms: r.ms };
-          },
-        }
-      : {
-          plan: async (text) => {
-            const r = await runCommand(ctx, text, true);
-            return { plan: r.plan, raw: r.raw, ms: r.ms };
-          },
-        };
 
   const meta: Record<string, string> = {
     title: name,
     date: new Date().toISOString(),
     harness: HARNESS_VERSION,
-    rules: agent === 'v2' ? `v2 agent ${V2_VERSION} (src/agent/v2Session.ts)` : 'v1 (src/agent/v1Session.ts = SpeakScreen rules after Step 11, with the S9 shared fixes)',
-    planner: planner === 'mock' ? 'mock' : `llama-server at ${server}`,
+    rules: `${AGENT_VERSION} (src/agent/agentSession.ts: no rule-based understanding)`,
+    planner: a.planner === 'mock' ? 'mock' : `llama-server at ${server}`,
     model,
     user: allowTaps ? 'voice + taps' : 'voice only (taps only on mic buttons)',
     commit: a.commit ?? 'not given',
@@ -144,7 +122,7 @@ async function main() {
   let i = 0;
   for (const sc of todo) {
     i++;
-    const { result, log } = await runEpisode(sc, models, { ...DEFAULT_USER, allowTaps }, agent);
+    const { result, log } = await runEpisode(sc, call, { ...DEFAULT_USER, allowTaps });
     saved.push({ result, log });
     appendText(jsonl, `${JSON.stringify({ result, log })}\n`);
     const o = outcome(result);

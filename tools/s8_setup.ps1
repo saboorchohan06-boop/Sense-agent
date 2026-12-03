@@ -6,11 +6,13 @@
 #   2. downloads llama.cpp for Windows (CPU build) into D:\dev\llama, only the first time
 #   3. finds the SAME model file the phone uses and prints its SHA-256 (and compares it with the
 #      phone's copy if the phone is on USB)
-#   4. starts llama-server in its own small window (leave that window open while the bench runs)
+#   4. starts llama-server with the SenseAgent v3.1 add-on (senseagent-v31-lora.gguf) in its own
+#      small window (leave that window open while the bench runs)
 #   5. runs the type check and all unit tests
 # ASCII only on purpose: Windows PowerShell 5.1 misreads other characters in script files.
 param(
   [string]$ModelPath = "",
+  [string]$LoraPath = "",
   [string]$LlamaDir = "D:\dev\llama",
   [int]$Port = 8080,
   [int]$Threads = 4
@@ -79,11 +81,19 @@ if ($phoneHash) {
   Write-Host "Phone not on USB (or no run-as): model files not compared. Optional; the fidelity check still compares answers."
 }
 
-# 4. Start llama-server (same settings as the app: n_ctx 1024, 4 threads, the model's own chat template)
+# 3b. The SenseAgent add-on (LoRA, 34.9 MB): the same file that is on the phone
+if (-not $LoraPath) {
+  $foundL = Get-ChildItem -Path @("D:\dev", "$HOME\Downloads") -Recurse -Filter "senseagent-v31-lora.gguf" -ErrorAction SilentlyContinue | Select-Object -First 1
+  if (-not $foundL) { throw "senseagent-v31-lora.gguf not found in D:\dev or Downloads. Run again with -LoraPath X:\path\senseagent-v31-lora.gguf" }
+  $LoraPath = $foundL.FullName
+}
+Write-Host "Add-on: $LoraPath ($([math]::Round((Get-Item $LoraPath).Length / 1MB, 1)) MB)"
+
+# 4. Start llama-server (base model + the add-on, 2048 context, 4 threads; the app builds the prompt itself)
 $running = $false
 try { $h = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -TimeoutSec 2; if ($h.status -eq "ok") { $running = $true } } catch { }
 if (-not $running) {
-  $serverArgs = "-m `"$ModelPath`" -c 1024 -t $Threads -np 1 --jinja --host 127.0.0.1 --port $Port"
+  $serverArgs = "-m `"$ModelPath`" --lora `"$LoraPath`" -c 2048 -t $Threads -np 1 --host 127.0.0.1 --port $Port"
   Start-Process -FilePath $server.FullName -ArgumentList $serverArgs -WindowStyle Minimized
   Write-Host "Starting llama-server (a small window opened; leave it open)..."
   for ($i = 0; $i -lt 90; $i++) {
@@ -102,16 +112,4 @@ Write-Host "== npx jest =="
 npx jest
 if ($LASTEXITCODE -ne 0) { throw "Some tests failed. Send the output to Claude." }
 
-# The phone's Module 2 result files (for the item-by-item fidelity check)
-$searchDirs = @(Get-ChildItem -Path . -Directory | Where-Object { $_.Name -notin @("node_modules", "android", "ios", ".git", "bench") })
-if (Test-Path "D:\dev\SenseAgent_private") { $searchDirs += Get-Item "D:\dev\SenseAgent_private" }
-$phoneFiles = @(Get-ChildItem -Path . -Filter "qwen3-1.7b_B*.json" -ErrorAction SilentlyContinue)
-foreach ($d in $searchDirs) { $phoneFiles += @(Get-ChildItem -Path $d.FullName -Recurse -Filter "qwen3-1.7b_B*.json" -ErrorAction SilentlyContinue) }
-$phoneFiles = @($phoneFiles | Sort-Object LastWriteTime -Descending)
-if ($phoneFiles.Count -gt 0) {
-  Write-Host "Phone result files found (newest first; use the B3 run of 7-8 Nov):"
-  $phoneFiles | Select-Object -First 5 | ForEach-Object { Write-Host "  $($_.FullName)  $($_.LastWriteTime)" }
-} else {
-  Write-Host "No phone result file (qwen3-1.7b_B*.json) found in the project. The fidelity check still runs without it."
-}
-Write-Host "== Setup done. Next: the fidelity check, then the bench (see bench\README.md) =="
+Write-Host "== Setup done. Next: the bench (see bench\README.md) =="

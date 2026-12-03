@@ -6,7 +6,7 @@
 //   pass^3    = a goal counts only if ALL 3 ways of saying it succeed (Yao et al. 2024, τ-bench)
 // Confidence: 95% interval by bootstrap over GOALS (the 3 variants of a goal stay together),
 // 2000 re-draws with a fixed seed, so the same results give the same interval every time.
-import type { DoorAction } from '../src/agent/v1Session';
+import type { DoorAction } from '../src/agent/types';
 import { mismatch, type Goal, type Mismatch } from './goals';
 import type { EndReason } from './sim/user';
 import type { Category } from './sim/scenarios';

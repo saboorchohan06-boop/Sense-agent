@@ -5,7 +5,7 @@
 //   message: must be nearly word for word (it is sent to a person) → token F1 ≥ 0.85
 //            ("and say I have reached home" for "I have reached home" is WRONG: F1 0.8)
 //   reminder title, destination: F1 ≥ 0.5 (same as the Module 2 benchmark's free-text slots)
-import type { DoorAction } from '../src/agent/v1Session';
+import type { DoorAction } from '../src/agent/types';
 import { canonicalApp } from '../src/actions/apps';
 import { contactById } from './world';
 

@@ -17,6 +17,7 @@ import type { RootStackParamList } from '../navigation/AppNavigator';
 import type { SpeechJob } from '../audio/speechEngine';
 import { setSoundListener, startRecording, stopRecorder, waitForRecorder } from '../audio/recorder';
 import { VoiceTracker, cleanTranscript, levelDbFromBase64, listenRules } from '../audio/listening';
+import { SpeechDetector, hasVad } from '../audio/vad';
 import { themes, defaultTheme, size, font, motion } from '../theme/theme';
 import useReduceMotion from '../hooks/useReduceMotion';
 import PillButton from '../components/PillButton';
@@ -25,10 +26,10 @@ import VoiceRing from '../components/VoiceRing';
 import ThinkingDots from '../components/ThinkingDots';
 import { StopIcon, CloseIcon } from '../components/ButtonIcons';
 import { brainTimes, getPlanner, getSpeech } from '../ai/brain';
-import { runPlanV2, runTurn } from '../agent/turnModel';
-import { V2Session, type TurnAnswer, type V2Event } from '../agent/v2Session';
-import type { DoorAction, DoorResult, PlannerAnswer, V1Button, V1View } from '../agent/v1Session';
-import { spokenName } from '../flow/planFlow';
+import { AgentSession, type AgentEvent, type ModelAnswer } from '../agent/agentSession';
+import { understand } from '../agent/understand';
+import type { AgentView, DoorAction, DoorResult, ScreenButton } from '../agent/types';
+import { spokenName } from '../tools/words';
 import { askContactsAccess, hasContactsAccess, readPhoneContacts } from '../contacts/phoneContacts';
 import { openDialer } from '../actions/dial';
 import { openDirections, openSmsDraft, openWhatsAppChat } from '../actions/doors';
@@ -119,7 +120,7 @@ async function openDoor(action: DoorAction): Promise<DoorResult> {
 
 export default function SpeakScreen({ navigation }: Props) {
   const [work, setWork] = useState<Work>('starting');
-  const [view, setView] = useState<V1View | null>(null);
+  const [view, setView] = useState<AgentView | null>(null);
   const [heardText, setHeardText] = useState('');
   const [nudge, setNudge] = useState(false);
   const [stillWorking, setStillWorking] = useState(false);
@@ -135,6 +136,7 @@ export default function SpeakScreen({ navigation }: Props) {
   const runRef = useRef(0); // ticket: only the newest run may change the screen
   const recordingRef = useRef(false);
   const trackerRef = useRef<VoiceTracker | null>(null);
+  const detectorRef = useRef<SpeechDetector | null>(null); // Silero VAD: speech vs noise (null = loudness rule)
   const jobRef = useRef<SpeechJob | null>(null);
   const micOpenedAtRef = useRef(0);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -145,19 +147,11 @@ export default function SpeakScreen({ navigation }: Props) {
   const timingRef = useRef<{ closedAt: number; micMs: number; speechMs: number } | null>(null);
 
   // ----- The conversation (pure logic, same code as the PC bench) -----
-  const sessionRef = useRef<V2Session | null>(null);
+  const sessionRef = useRef<AgentSession | null>(null);
   if (!sessionRef.current) {
-    sessionRef.current = new V2Session({
-      plan: (text) =>
-        watched<PlannerAnswer>(
-          runPlanV2(getPlanner(), text).then((r) => ({ plan: r.plan, raw: r.raw, ms: r.ms })),
-          () => ({ plan: null, raw: '', ms: GIVE_UP_MS, timedOut: true }),
-        ),
-      turn: (state, message) =>
-        watched<TurnAnswer>(
-          runTurn(getPlanner(), state, message).then((r) => ({ act: r.act, raw: r.raw, ms: r.ms })),
-          () => ({ act: null, raw: '', ms: GIVE_UP_MS, timedOut: true }),
-        ),
+    sessionRef.current = new AgentSession({
+      understand: (state, heard) =>
+        watched<ModelAnswer>(understand(getPlanner(), state, heard), () => ({ commands: null, raw: '', ms: GIVE_UP_MS, timedOut: true })),
       contacts: { hasAccess: hasContactsAccess, read: readPhoneContacts, ask: askContactsAccess },
       door: openDoor,
       now: () => new Date(),
@@ -176,18 +170,17 @@ export default function SpeakScreen({ navigation }: Props) {
 
   // Evidence in logcat (Reliability plan: "SA-ERROR code=…"): every rule, model answer and error code
   const logEvents = () => {
-    const events: V2Event[] = session.events;
+    const events: AgentEvent[] = session.events;
     for (; seenEventsRef.current < events.length; seenEventsRef.current++) {
       const e = events[seenEventsRef.current];
-      if (e.kind === 'code') console.log(`SA-ERROR code=${e.code} ${e.note}`);
-      else if (e.kind === 'quick') console.log(`SA-RULE state=${e.state} act=${e.act} ${e.note}`);
-      else if (e.kind === 'turn') console.log(`SA-TURN state=${e.state} ms=${e.ms} ${e.raw}`);
-      else if (e.kind === 'plan') console.log(`SA-PLAN ms=${e.ms} ${e.raw}`);
+      if (e.kind === 'code') console.log(`SA-${e.code === 'REREAD' ? 'REREAD' : 'ERROR'} code=${e.code} ${e.note}`);
+      else if (e.kind === 'model') console.log(`SA-MODEL read=${e.read} asked=${e.asked} ms=${e.ms}${e.yesProb !== undefined ? ` yes=${e.yesProb.toFixed(2)}` : ''} ${e.raw.replace(/\n/g, ' | ')}`);
+      else if (e.kind === 'door') console.log(`SA-DOOR ${e.action.type} result=${e.result}`);
     }
   };
 
   // ----- 1. Show what the session decided, say it, and open the mic if it waits for an answer -----
-  const present = async (v: V1View) => {
+  const present = async (v: AgentView) => {
     const run = ++runRef.current;
     clearTimers();
     logEvents();
@@ -238,6 +231,7 @@ export default function SpeakScreen({ navigation }: Props) {
       if (!isCurrent(run)) return;
       buzz('confirm');
       trackerRef.current = new VoiceTracker(Date.now());
+      detectorRef.current = hasVad() ? new SpeechDetector(Date.now()) : null;
       startRecording();
       recordingRef.current = true;
       micOpenedAtRef.current = Date.now();
@@ -263,6 +257,17 @@ export default function SpeakScreen({ navigation }: Props) {
     if (TIMINGS && now - devShownAtRef.current > 250) {
       devShownAtRef.current = now;
       setDevText(`Sound ${Math.round(db)} dB · speech above ${Math.round(tracker.speechBarDb)} dB · ${tracker.speechStarted ? 'speech heard' : 'no speech yet'}`);
+    }
+    // With the VAD, SPEECH vs NOISE decides when the user has finished; the loudness rule only moves the
+    // ring, shows the nudge and keeps the 20 s limit. Without the VAD file, the loudness rule decides.
+    const detector = detectorRef.current;
+    if (detector) {
+      detector.feed(piece, now);
+      if (event === 'nudge' && !detector.speechStarted) setNudge(true);
+      else if (event === 'timeLimit') finishListening(runRef.current, 'limit');
+      else if (detector.event === 'finished') finishListening(runRef.current, 'quiet');
+      else if (detector.event === 'nothingHeard') finishListening(runRef.current, 'nothing');
+      return;
     }
     if (event === 'nudge') setNudge(true);
     else if (event === 'finished') finishListening(runRef.current, 'quiet');
@@ -334,7 +339,7 @@ export default function SpeakScreen({ navigation }: Props) {
     if (words) setHeardText(words);
     setWork('thinking');
     later(STILL_WORKING_MS, () => isCurrent(run) && setStillWorking(true));
-    let v: V1View;
+    let v: AgentView;
     try {
       v = await session.hear(words);
     } catch (e) {
@@ -345,7 +350,7 @@ export default function SpeakScreen({ navigation }: Props) {
   };
 
   // ----- 4. Buttons (every tap stops the voice and closes an open mic first) -----
-  const press = async (button: V1Button, option?: number) => {
+  const press = async (button: ScreenButton, option?: number) => {
     if (busyRef.current) return; // shaky hands: the second tap does nothing
     if (button === 'yes' && Date.now() - shownAtRef.current < QUICK_TAP_MS) return;
     busyRef.current = true;
@@ -439,6 +444,17 @@ export default function SpeakScreen({ navigation }: Props) {
     return () => sub.remove();
   }, [watchSettings, work]);
 
+  // Back from another app (Maps, the dialer, WhatsApp) with tasks still waiting: ask about the next one
+  // (Bible v1.4 §2). Only when SenseAgent is showing a finished screen, never in the middle of listening.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', async (state) => {
+      if (state !== 'active' || work !== 'view' || view?.phase !== 'done') return;
+      const next = await session.resume();
+      if (next) latest.current.present(next);
+    });
+    return () => sub.remove();
+  }, [work, view, session]);
+
   // Screens fade in (300 ms); off with "Remove animations"
   const fadeKey = work === 'view' ? `view-${view?.phase}` : work;
   useEffect(() => {
@@ -467,7 +483,7 @@ export default function SpeakScreen({ navigation }: Props) {
   ) : null;
   const micButton = (label: string, act: () => void) => <PillButton label={label} icon={<MicIcon color={c.onAccent} size={28} />} onPress={act} />;
   const cancelButton = (act: () => void) => <PillButton label="Cancel" variant="danger" icon={<CloseIcon color={c.onDanger} />} onPress={act} />;
-  const optionButtons = (options: V1View['options']) =>
+  const optionButtons = (options: AgentView['options']) =>
     (options ?? []).map((o, i) => (
       <PillButton
         key={o.id}

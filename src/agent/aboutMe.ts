@@ -5,7 +5,9 @@
 // These answers are NEVER written by the language model, so they can't be made up.
 // Persona (4 words): friendly, patient, honest, simple.
 // Approved by Abdul (27 Nov 2026): makers = both students + Bahria University + the supervisor.
-// Pure text work: unit-tested on the PC (__tests__/aboutMe.test.ts).
+// 3 Dec 2026 (Bible v1.3): the word patterns that FOUND these questions were deleted (a rule reading the
+// user's words). The model now recognises the question (v3.2 command `about topic=…`, and `help`), and
+// the agent answers from this dictionary.
 import { CAN_DO_SENTENCE } from './sayings';
 
 export type AboutTopic =
@@ -47,47 +49,3 @@ export const ABOUT: Record<AboutTopic, string> = {
   help:
     'Just tell me what you want in a short sentence. For example: call Ammi, send a message to Bilal, remind me to take my medicine at 9 PM, or what time is it. I always ask before I do anything, and you can change or stop it at any time.',
 };
-
-const plain = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[’']/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-// Words around the question that change nothing ("Hey SenseAgent, can you please tell me who made you?")
-const LEAD =
-  /^(?:(?:hey|hi|hello|ok|okay|so|and|excuse me|sorry)\s+)*(?:(?:sense ?agent|sensagent|sense)\s+)?(?:(?:please|can you|could you|will you|would you|tell me|please tell me|i want to know|i would like to know|do you know|may i know|let me know)\s+)*/;
-const TAIL = /\s+(?:please|sense ?agent|now|again)$/;
-
-// Each topic: whole-sentence patterns only, so commands ("help me call Ali") never match.
-const PATTERNS: [AboutTopic, RegExp][] = [
-  ['makers', /^(?:who (?:made|created|built|developed|designed|programmed|invented|makes) you|who (?:is|are) your (?:maker|makers|creator|creators|developer|developers|owner|boss)|who owns you|where (?:are|do) you (?:from|come from)|which (?:company|university) made you)$/],
-  ['who', /^(?:who are you|what are you|what is your name|whats your name|your name|introduce yourself|tell me about yourself|what is sense ?agent|whats sense ?agent|who is sense ?agent)$/],
-  ['purpose', /^(?:what is your (?:purpose|job|goal|aim|use)|why (?:were you made|did they make you|do you exist)|what are you for|what is the purpose of (?:this app|sense ?agent|you))$/],
-  ['why', /^(?:why (?:cant|can not|cannot|dont|do not|wont|will not) you .+|why (?:no|not the) (?:internet|weather|music|news))$/],
-  ['cannotDo', /^(?:what (?:cant|can not|cannot) you do|what are you not able to do|what (?:are|is) your (?:limit|limits|limitation|limitations)|what dont you do)$/],
-  ['canDo', /^(?:what (?:can|do|else can) you do|what (?:things|all) can you do|how can you help(?: me)?|what are your (?:features|skills|powers)|what can i (?:say|ask)|what should i say|what do you know)$/],
-  ['help', /^(?:help|help me|i need help|how do i use you|how to use you|how does this work|how do you work|what do i do now|what do i do|how do i start)$/],
-  ['privacy', /^(?:is my (?:data|information|info|voice|privacy|phone) (?:safe|private|secure)|are you (?:safe|private|secure|spying(?: on me)?|recording(?: me)?|listening to me)|do you (?:record|save|keep|store|send|share) (?:my )?(?:voice|data|messages|contacts|anything|me)|what about (?:my )?privacy|privacy)$/],
-  ['internet', /^(?:do you (?:need|use|work without) (?:the )?internet|are you online|are you offline|do you work offline|do you need (?:wifi|data|signal)|can you work without (?:the )?internet)$/],
-  ['human', /^(?:are you (?:a )?(?:human|person|robot|real|real person|machine|computer|ai|bot|man|woman|girl|boy))$/],
-  ['otherAssistant', /^(?:are you (?:siri|google|alexa|gemini|chatgpt|chat gpt|google assistant|cortana|bixby))$/],
-  ['language', /^(?:do you (?:speak|understand|know) (?:urdu|punjabi|english|pashto|sindhi)|can you (?:speak|understand) (?:urdu|punjabi)|which languages? do you (?:speak|understand)|what languages? do you (?:speak|understand))$/],
-  ['age', /^(?:how old are you|when were you (?:made|born|created)|what is your age)$/],
-  ['safety', /^(?:will you (?:call|message|send) (?:anyone|someone|somebody)(?: by mistake)?|can you make (?:a )?mistakes?|are you (?:safe to use|dangerous))$/],
-];
-
-// The question about SenseAgent, or null (then the text is planned as a normal command)
-export function aboutTopic(text: string): AboutTopic | null {
-  const t = plain(text).replace(LEAD, '').replace(TAIL, '').trim();
-  if (!t || t.split(' ').length > 12) return null;
-  for (const [topic, re] of PATTERNS) if (re.test(t)) return topic;
-  return null;
-}
-
-export function aboutAnswer(text: string): { topic: AboutTopic; say: string } | null {
-  const topic = aboutTopic(text);
-  return topic ? { topic, say: ABOUT[topic] } : null;
-}
