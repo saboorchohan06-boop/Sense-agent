@@ -6,6 +6,13 @@
 // app already has (0.7.4: initWhisperVad + detectSpeechData), so no native rebuild is needed.
 // Model file: ggml-silero-v6.2.0.bin (885 kB), from huggingface.co/ggml-org/whisper-vad, copied into
 // the app's models folder like the other models. Without the file, the old loudness rule is used.
+//
+// 4 Dec 2026 fix (checked in whisper.rn 0.7.4's native code, cpp/jsi/RNWhisperJSI.cpp):
+// detectSpeechData(ArrayBuffer) → requireAudioBufferArgument → decodePcm16(), i.e. the buffer must hold
+// 16-bit PCM samples (the microphone's own format), NOT float32 numbers as zip 1 sent. Segment times
+// are whisper_vad_segments_get_segment_t0/t1 = centiseconds (whisper.rn's own RingBufferVad: "t0/t1 is
+// 10ms unit"). Rule from the 3 Dec lesson: the VAD first runs in SHADOW mode (it only logs SA-VAD lines
+// next to the loudness rule's decision); it decides only after the phone log shows it is right.
 import { initWhisperVad, type WhisperVadContext } from 'whisper.rn';
 import { base64ToBytes, listenRules } from './listening';
 
@@ -42,13 +49,22 @@ export function lastSpeechEnd(segments: { t0: number; t1: number }[], windowMs: 
 
 // One listening turn: feed every sound piece; it says when the user has finished speaking.
 export class SpeechDetector {
-  private samples = new Float32Array(RATE * WINDOW_S);
+  private samples = new Int16Array(RATE * WINDOW_S); // 16-bit PCM, as decodePcm16() expects
   private filled = 0;
   private busy = false;
   private lastCheck = 0;
   private speechAt: number | null = null; // when speech was last heard
   speechStarted = false;
   event: VadEvent = 'none';
+  checks = 0; // how many times Silero ran (for the SA-VAD log)
+  decidedAt: number | null = null; // when the VAD decided (finished / nothingHeard)
+  error = '';
+
+  // One log line for the phone test: what the VAD decided vs what the loudness rule did
+  report(stoppedBy: string, stoppedAt: number): string {
+    const vadSaid = this.decidedAt === null ? 'no decision' : `${this.event} at ${this.decidedAt - this.startedAt} ms`;
+    return `SA-VAD shadow: loudness rule stopped (${stoppedBy}) at ${stoppedAt - this.startedAt} ms · VAD: ${vadSaid} · speech heard by VAD: ${this.speechStarted} · checks ${this.checks}${this.error ? ` · ERROR ${this.error}` : ''}`;
+  }
 
   constructor(private readonly startedAt: number) {}
 
@@ -57,8 +73,8 @@ export class SpeechDetector {
     const bytes = base64ToBytes(piece);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const n = Math.floor(bytes.length / 2);
-    const fresh = new Float32Array(n);
-    for (let i = 0; i < n; i++) fresh[i] = view.getInt16(i * 2, true) / 32768;
+    const fresh = new Int16Array(n);
+    for (let i = 0; i < n; i++) fresh[i] = view.getInt16(i * 2, true);
     if (n >= this.samples.length) this.samples = fresh.slice(n - this.samples.length);
     else {
       this.samples.copyWithin(0, n);
@@ -74,7 +90,7 @@ export class SpeechDetector {
     if (!vad) return;
     this.busy = true;
     try {
-      const part = this.samples.slice(this.samples.length - this.filled);
+      const part = this.samples.slice(this.samples.length - this.filled); // a copy with its own buffer
       const segments = await vad.detectSpeechData(part.buffer as ArrayBuffer, {
         threshold: 0.5,
         minSpeechDurationMs: 250,
@@ -86,9 +102,12 @@ export class SpeechDetector {
         this.speechStarted = true;
         this.speechAt = Math.max(this.speechAt ?? 0, at);
       }
+      const was = this.event;
       this.event = decide(this.speechStarted, this.speechAt, this.startedAt, now);
-    } catch {
-      // keep listening; the 20 s limit still applies
+      this.checks++;
+      if (this.event !== 'none' && was === 'none') this.decidedAt = now;
+    } catch (e) {
+      this.error = e instanceof Error ? e.message : String(e);
     } finally {
       this.busy = false;
     }

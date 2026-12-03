@@ -10,6 +10,7 @@ import { LLM_INIT, MODEL_DIR } from '../llm/models';
 import type { LlamaCtx } from '../llm/complete';
 import { loadSpeechEngine, pickAppEngine, type SpeechEngine } from '../audio/speechEngine';
 import { loadVad } from '../audio/vad';
+import { loadPhoneLabels } from '../contacts/labels';
 import { understand } from '../agent/understand';
 import { NO_STATE } from '../agent/commandPrompt';
 
@@ -17,7 +18,8 @@ export const PLANNER_FILE = 'Qwen3-1.7B-Q4_K_M.gguf'; // Module 2 winner (the ba
 // 3 Dec 2026: the SenseAgent fine-tune (v3.1, LoRA, 34.9 MB), trained on the FYP lab PC on 1 Dec.
 // Base + add-on together = the fine-tuned model (96.1% on the locked test). Copied with adb + run-as.
 export const ADAPTER_FILE = 'senseagent-v31-lora.gguf';
-const USE_VAD = false;
+// 'shadow' (4 Dec): Silero VAD runs and only LOGS (SA-VAD); the loudness rule still ends listening
+export const VAD_MODE: 'off' | 'shadow' | 'on' = 'shadow';
 
 export type LoadStep = 'speech' | 'planner' | 'warmup';
 export type BrainTimes = { speechMs: number; plannerMs: number; warmupMs: number };
@@ -55,10 +57,10 @@ export function loadBrain(onStep?: (s: LoadStep) => void): Promise<BrainTimes> {
       planner = await step('Planning model', () =>
         initLlama({ model: MODEL_DIR + PLANNER_FILE, ...LLM_INIT, lora_list: [{ path: MODEL_DIR + ADAPTER_FILE, scaled: 1.0 }] }),
       );
-      // The Silero noise detector stays OFF until its sound format is checked on the phone (3 Dec fix):
-      // whisper.rn 0.7.4's native VAD expects a different input than vad.ts sends, so listening never
-      // ended. Without it, the old loudness rule decides when the user has finished (as before zip 1).
-      if (USE_VAD) await loadVad(MODEL_DIR);
+      // The Silero noise detector (3 Dec: zip 1 sent float32, the native code reads 16-bit PCM; fixed
+      // 4 Dec). It starts in SHADOW mode: it logs what it would do, the loudness rule still decides.
+      if (VAD_MODE !== 'off') await loadVad(MODEL_DIR);
+      await loadPhoneLabels(); // the names the user taught ("Ammi" → a contact), kept on this phone
     }
     t.plannerMs = Date.now() - t0;
     t0 = Date.now();

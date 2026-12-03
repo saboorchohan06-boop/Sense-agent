@@ -20,8 +20,10 @@ import { cleanTranscript } from '../audio/listening';
 import { canonicalApp } from '../actions/apps';
 import { contactHeardIn, isSureMatch, matchContact, type MatchResult, type PhoneContact } from '../contacts/matchName';
 import { valueHeard } from '../tools/grounding';
+import { looksLikeNumber, readPhoneNumber } from '../tools/phoneNumber';
 import { resolveTime } from '../tools/timeReader';
 import { appName, capitalFirst, clock, dayWords, nameCase, speakTime, spokenName } from '../tools/words';
+import { labelKey, type Labels } from '../contacts/labelBook';
 import { ABOUT, type AboutTopic } from './aboutMe';
 import { commandText, isTask, SLOTS, type Command, type TaskVerb } from './commands';
 import { NO_STATE, type PromptState } from './commandPrompt';
@@ -62,6 +64,7 @@ export type AgentDeps = {
   };
   door: (action: DoorAction) => Promise<DoorResult>;
   now: () => Date;
+  labels?: Labels; // facts the user taught: "Ammi" → the contact they chose (contacts/labels.ts)
 };
 
 export type AgentEvent =
@@ -80,6 +83,9 @@ type Task = {
   day?: number;
   period?: { h: number; m: number }; // asked "morning or evening?" for this hour
   guessed?: boolean; // offered by the contact tool after the model did not understand ("Did you want to call …?")
+  said?: string; // the name as the user said it ("Ammi"), for the label book
+  chosen?: boolean; // the user chose this person ("Which one?" or a name) → remember it after yes
+  fromLabel?: boolean; // found in the label book (a "no" forgets that label)
 };
 
 type Asked = 'none' | 'confirm' | 'which' | 'anything_else' | `ask ${string}`;
@@ -430,6 +436,15 @@ export class AgentSession {
           this.confirmInfo = null;
           return this.show('listening', 'Okay. What would you like me to do?', 'on', 'none');
         }
+        if (asked === 'confirm' && this.current?.fromLabel && this.current.said) {
+          // The remembered person was wrong: forget the label and ask again
+          this.deps.labels?.remove(this.current.said);
+          this.code('label', 'forgotten after "no"');
+          this.current.contact = undefined;
+          this.current.fromLabel = false;
+          delete this.current.args.who;
+          return this.askFor('who', 'Okay, I will forget that. Who do you mean?');
+        }
         if (asked === 'confirm' && this.current && !this.current.sure && this.current.contact) {
           this.current.contact = undefined;
           delete this.current.args.who;
@@ -557,6 +572,16 @@ export class AgentSession {
       if (!t.args[slot]) return this.askFor(slot, QUESTION[`${t.verb}.${slot}`], prefix);
     }
     if (t.verb === 'call' || t.verb === 'message') {
+      // "Call 0300 1234567": a said number is checked by the phone-number tool, never searched as a name
+      if (!t.contact && looksLikeNumber(t.args.who)) {
+        const n = readPhoneNumber(t.args.who);
+        if (!n) {
+          delete t.args.who;
+          return this.askFor('who', 'That is not a full phone number. Please say the number again, or a name.', prefix);
+        }
+        t.contact = { id: 'said-number', name: n.spoken, number: n.number };
+        t.sure = true;
+      }
       if (!t.contact) return this.findContact(prefix);
     }
     if (t.verb === 'alarm' || t.verb === 'reminder') {
@@ -650,6 +675,14 @@ export class AgentSession {
       return this.showProblem('contacts');
     }
     const name = t.args.who;
+    t.said = name;
+    // A label the user taught before ("Ammi" → the contact chosen last time): no list needed
+    const id = this.deps.labels?.get(name);
+    const known = id ? contacts.find((c) => c.id === id) : undefined;
+    if (known) {
+      t.fromLabel = true;
+      return this.useContact(known, true, prefix);
+    }
     const result: MatchResult = matchContact(name, contacts);
     if (result.kind === 'one') return this.useContact(result.contact, isSureMatch(name, result.contact), prefix);
     if (result.kind === 'several') {
@@ -672,6 +705,7 @@ export class AgentSession {
   private async useContact(contact: PhoneContact, sure: boolean, prefix = '') {
     const t = this.current;
     if (!t) return;
+    if (this.asked === 'which' && !t.fromLabel) t.chosen = true; // picked from "Which one?" by the user
     t.contact = contact;
     t.sure = sure;
     this.options = [];
@@ -719,6 +753,16 @@ export class AgentSession {
       if (action.type === 'openApp') this.problemApp = appName(action.app);
       return this.showProblem(action.type === 'dial' ? 'dial' : action.type === 'maps' ? 'maps' : action.type === 'message' ? 'sms' : 'app');
     }
+    // Remember the user's choice ("Ammi" → this contact) when they chose it from a list or the
+    // said name is not the saved name; said aloud, so it is never a hidden change
+    let learned = '';
+    const said = t.said;
+    if ((action.type === 'dial' || action.type === 'message') && said && t.contact && t.contact.id !== 'said-number' && !t.fromLabel) {
+      if (t.chosen || labelKey(said) !== labelKey(t.contact.name)) {
+        this.deps.labels?.set(said, t.contact.id);
+        if (this.deps.labels) learned = `Next time, “${nameCase(said)}” will mean ${spokenName(t.contact.name)}.`;
+      }
+    }
     this.current = null;
     const info: DoneInfo =
       action.type === 'dial'
@@ -728,6 +772,7 @@ export class AgentSession {
           : action.type === 'maps'
             ? { title: 'Google Maps is open', text: `Directions to ${action.destination}.`, sub: 'Google Maps uses the internet for directions.' }
             : { title: `Opened ${appName(action.app)}`, text: '', sub: '' };
+    if (learned) info.text = join(info.text, learned);
     if (this.queue.length) {
       // Another app is now in front; the next task waits until the user comes back (v1.4 §2)
       this.waitingSince = now.getTime();

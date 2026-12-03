@@ -7,6 +7,7 @@ import { parseCommands } from '../src/agent/commands';
 import type { PromptState } from '../src/agent/commandPrompt';
 import type { DoorAction, DoorResult } from '../src/agent/types';
 import type { PhoneContact } from '../src/contacts/matchName';
+import { labelBook } from '../src/contacts/labelBook';
 
 const CONTACTS: PhoneContact[] = [
   { id: '1', name: 'Salman Khalid', number: '03001110001' },
@@ -21,7 +22,7 @@ const CONTACTS: PhoneContact[] = [
 
 type Script = (state: PromptState, heard: string) => string | { raw: string; yesProb?: number } | 'timeout';
 
-function setup(script: Script, opts: { door?: (a: DoorAction) => DoorResult; now?: Date } = {}) {
+function setup(script: Script, opts: { door?: (a: DoorAction) => DoorResult; now?: Date; labels?: AgentDeps['labels'] } = {}) {
   const doors: DoorAction[] = [];
   const reads: { state: PromptState; heard: string }[] = [];
   let now = opts.now ?? new Date(2026, 11, 3, 10, 0); // Thursday 10:00
@@ -39,6 +40,7 @@ function setup(script: Script, opts: { door?: (a: DoorAction) => DoorResult; now
       return opts.door ? opts.door(a) : 'ok';
     },
     now: () => now,
+    labels: opts.labels,
   };
   const session = new AgentSession(deps);
   session.start();
@@ -317,6 +319,50 @@ describe('agent loop', () => {
     v = await t.session.hear('no');
     expect(v.phase).toBe('closed');
     expect(t.doors).toHaveLength(0);
+  });
+
+  test('a said phone number is checked and read back digit by digit (phone-number tool)', async () => {
+    const t = setup((s, h) => (h.startsWith('call') ? `call who="${h.slice(5)}"` : 'yes'));
+    let v = await t.session.hear('call zero three zero zero one two three four five six seven');
+    expect(v.confirm?.question).toBe('Call 0 3 0 0 1 2 3 4 5 6 7?');
+    await t.session.hear('yes');
+    expect(t.doors[0]).toMatchObject({ type: 'dial', number: '+923001234567' });
+    const u = setup((s, h) => (h.startsWith('call') ? `call who="${h.slice(5)}"` : 'yes'));
+    v = await u.session.hear('call 12345');
+    expect(v.question).toBe('That is not a full phone number. Please say the number again, or a name.');
+    const w = setup((s, h) => (h.startsWith('call') ? `call who="${h.slice(5)}"` : 'yes'));
+    v = await w.session.hear('call one two three'); // 4 Dec phone bug: offered random contacts
+    expect(v.phase).toBe('ask');
+    expect(v.question).toBe('That is not a full phone number. Please say the number again, or a name.');
+  });
+
+  test('labels (FE-5.9): a choice from "Which one?" is remembered; next time no list; "no" forgets it', async () => {
+    const saved: Record<string, string>[] = [];
+    const labels = labelBook({}, (all) => saved.push(all));
+    const script: Script = (s, h) => (h === 'call Bilal' ? 'call who="Bilal"' : h === 'the second one' ? 'pick n="2"' : h === 'no' ? 'no' : 'yes');
+    let t = setup(script, { labels });
+    await t.session.hear('call Bilal');
+    await t.session.hear('the second one');
+    let v = await t.session.hear('yes');
+    expect(v.say).toContain('Next time, “Bilal” will mean Bilal Shop.');
+    expect(saved[saved.length - 1]).toEqual({ bilal: '8' });
+    // a new conversation: no list any more
+    t = setup(script, { labels });
+    v = await t.session.hear('call Bilal');
+    expect(v.confirm?.question).toBe('Call Bilal Shop?');
+    // "no" → the label is forgotten
+    v = await t.session.hear('no');
+    expect(v.question).toBe('Okay, I will forget that. Who do you mean?');
+    expect(labels.get('Bilal')).toBeUndefined();
+  });
+
+  test('a clear exact name is not stored as a label (nothing to learn)', async () => {
+    const labels = labelBook({}, () => undefined);
+    const t = setup((s, h) => (h === 'call Salman Khalid' ? 'call who="Salman Khalid"' : 'yes'), { labels });
+    await t.session.hear('call Salman Khalid');
+    const v = await t.session.hear('yes');
+    expect(v.say).not.toContain('Next time');
+    expect(labels.get('Salman Khalid')).toBeUndefined();
   });
 
   test('nothing waiting: coming back changes nothing', async () => {

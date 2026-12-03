@@ -53,3 +53,27 @@ describe('contact heard in a sentence (tool for "Did you want to call …?")', (
     expect(contactHeardIn(heard, C)?.name ?? null).toBe(name);
   });
 });
+
+import { looksLikeNumber, readPhoneNumber, spokenDigits } from '../src/tools/phoneNumber';
+describe('phone number tool (libphonenumber-js, Pakistan)', () => {
+  test('spoken digits', () => {
+    expect(spokenDigits('zero three zero zero one two three four five six seven')).toBe('03001234567');
+    expect(spokenDigits('oh three double zero 1234567')).toBe('03001234567');
+    expect(spokenDigits('plus nine two three zero zero')).toBe('+92300');
+  });
+  test('valid Pakistani numbers only', () => {
+    expect(readPhoneNumber('0300 1234567')?.national).toBe('0300 1234567');
+    expect(readPhoneNumber('zero three zero zero one two three four five six seven')?.number).toBe('+923001234567');
+    expect(readPhoneNumber('+92 300 1234567')?.national).toBe('0300 1234567');
+    expect(readPhoneNumber('12345')).toBeNull();
+    expect(readPhoneNumber('Salman Khalid')).toBeNull();
+  });
+  test('a short number is still a number, never a name (4 Dec phone bug)', () => {
+    expect(looksLikeNumber('one two three')).toBe(true);
+    expect(looksLikeNumber('123')).toBe(true);
+    expect(looksLikeNumber('number 0300 1234567')).toBe(true);
+    expect(looksLikeNumber('Salman Khalid')).toBe(false);
+    expect(looksLikeNumber('Bilal 2')).toBe(false);
+    expect(looksLikeNumber('Ammi')).toBe(false);
+  });
+});

@@ -25,11 +25,12 @@ import MicIcon from '../components/MicIcon';
 import VoiceRing from '../components/VoiceRing';
 import ThinkingDots from '../components/ThinkingDots';
 import { StopIcon, CloseIcon } from '../components/ButtonIcons';
-import { brainTimes, getPlanner, getSpeech } from '../ai/brain';
+import { brainTimes, getPlanner, getSpeech, VAD_MODE } from '../ai/brain';
 import { AgentSession, type AgentEvent, type ModelAnswer } from '../agent/agentSession';
 import { understand } from '../agent/understand';
 import type { AgentView, DoorAction, DoorResult, ScreenButton } from '../agent/types';
 import { spokenName } from '../tools/words';
+import { loadPhoneLabels, phoneLabels } from '../contacts/labels';
 import { askContactsAccess, hasContactsAccess, readPhoneContacts } from '../contacts/phoneContacts';
 import { openDialer } from '../actions/dial';
 import { openDirections, openSmsDraft, openWhatsAppChat } from '../actions/doors';
@@ -155,6 +156,7 @@ export default function SpeakScreen({ navigation }: Props) {
       contacts: { hasAccess: hasContactsAccess, read: readPhoneContacts, ask: askContactsAccess },
       door: openDoor,
       now: () => new Date(),
+      labels: phoneLabels,
     });
   }
   const session = sessionRef.current;
@@ -261,8 +263,8 @@ export default function SpeakScreen({ navigation }: Props) {
     // With the VAD, SPEECH vs NOISE decides when the user has finished; the loudness rule only moves the
     // ring, shows the nudge and keeps the 20 s limit. Without the VAD file, the loudness rule decides.
     const detector = detectorRef.current;
-    if (detector) {
-      detector.feed(piece, now);
+    if (detector) detector.feed(piece, now);
+    if (detector && VAD_MODE === 'on') {
       if (event === 'nudge' && !detector.speechStarted) setNudge(true);
       else if (event === 'timeLimit') finishListening(runRef.current, 'limit');
       else if (detector.event === 'finished') finishListening(runRef.current, 'quiet');
@@ -279,6 +281,7 @@ export default function SpeakScreen({ navigation }: Props) {
   const finishListening = async (run: number, why: StopWhy) => {
     if (!isCurrent(run) || !recordingRef.current) return;
     recordingRef.current = false;
+    if (detectorRef.current) console.log(detectorRef.current.report(why, Date.now()));
     const spokeMs = Date.now() - micOpenedAtRef.current;
     clearTimers();
     ringScale.setValue(1);
